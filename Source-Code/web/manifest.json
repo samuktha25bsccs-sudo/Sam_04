@@ -1,11 +1,11 @@
 {
-    "name": "rainwater_calculator",
-    "short_name": "rainwater_calculator",
+    "name": "AutiRoutine",
+    "short_name": "AutiRoutine",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Visual daily schedules, gentle transitions and celebrations for children and caregivers.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
