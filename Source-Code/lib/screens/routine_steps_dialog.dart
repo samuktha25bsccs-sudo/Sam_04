@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/routine_activity.dart';
+import 'countdown_timer_dialog.dart';
 
 class RoutineStepsDialog extends StatefulWidget {
   const RoutineStepsDialog({
@@ -83,6 +84,16 @@ class _RoutineStepsDialogState extends State<RoutineStepsDialog> {
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
+                    ),
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (context) =>
+                            CountdownTimerDialog(activity: widget.activity),
+                      ),
+                      icon: const Icon(Icons.timer_outlined),
+                      label: const Text('Start activity timer'),
                     ),
                   ],
                 ),

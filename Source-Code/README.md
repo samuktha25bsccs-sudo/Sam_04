@@ -23,6 +23,9 @@ dressing, eating, studying, and getting ready for bed. Children can tap a card
 to follow its illustrated instructions one small step at a time; the final
 instruction completes the activity. The checkbox remains available as a
 shortcut, and routine editors require simple instructions for new activities.
+Each step-by-step activity also offers a three-minute visual countdown that can
+be started, paused, or reset. A gentle system alert is optional and off by
+default; unsupported platforms show an in-app notice if an alert is requested.
 
 Child nicknames and avatar choices are stored locally on the device and are not
 synced to an account. Routine completion, stars, and the dashboard's activity

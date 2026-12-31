@@ -6,6 +6,7 @@ import 'package:autiroutine/app.dart';
 import 'package:autiroutine/models/routine_activity.dart';
 import 'package:autiroutine/models/routine_period.dart';
 import 'package:autiroutine/providers/routine_session.dart';
+import 'package:autiroutine/screens/countdown_timer_dialog.dart';
 import 'package:autiroutine/screens/routine_screen.dart';
 
 void main() {
@@ -132,6 +133,14 @@ void main() {
     expect(find.text('Step 1 of 3'), findsOneWidget);
     expect(find.text('Put toothpaste on your toothbrush.'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Start activity timer'));
+    await tester.tap(find.text('Start activity timer'));
+    await tester.pumpAndSettle();
+    expect(find.text('03:00'), findsOneWidget);
+    await tester.tap(find.text('Close').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Step 1 of 3'), findsOneWidget);
+
     await tester.tap(find.text('Next step'));
     await tester.pumpAndSettle();
     expect(find.text('Step 2 of 3'), findsOneWidget);
@@ -147,6 +156,56 @@ void main() {
 
     expect(find.text('1 of 5 steps'), findsOneWidget);
     expect(session.isCompleted('brush-teeth'), isTrue);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('Countdown timer can pause, reset, and finish', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CountdownTimerDialog(
+          activity: const RoutineActivity(
+            id: 'one-minute',
+            title: 'One-minute activity',
+            picture: '⏱️',
+            durationMinutes: 1,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('01:00'), findsOneWidget);
+
+    await tester.tap(find.text('Start timer'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('00:55'), findsOneWidget);
+
+    await tester.tap(find.text('Pause'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('00:55'), findsOneWidget);
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(find.text('01:00'), findsOneWidget);
+
+    final soundSwitch = find.byType(Switch).first;
+    await tester.tap(soundSwitch);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(soundSwitch).value, isTrue);
+    await tester.tap(soundSwitch);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(soundSwitch).value, isFalse);
+
+    await tester.tap(find.text('Start timer'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 60));
+    expect(find.text('00:00'), findsOneWidget);
+    expect(find.text('Time is up'), findsOneWidget);
+    expect(find.text('Start again'), findsOneWidget);
 
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
