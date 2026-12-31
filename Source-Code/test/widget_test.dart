@@ -107,6 +107,51 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   });
 
+  testWidgets('Picture instructions complete an activity step by step', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    final session = RoutineSession();
+    addTearDown(session.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AnimatedBuilder(
+          animation: session,
+          builder: (context, _) =>
+              RoutineScreen(session: session, onPeriodChanged: (_) {}),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('activity-picture-brush-teeth')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Step 1 of 3'), findsOneWidget);
+    expect(find.text('Put toothpaste on your toothbrush.'), findsOneWidget);
+
+    await tester.tap(find.text('Next step'));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 2 of 3'), findsOneWidget);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next step'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next step'));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 3 of 3'), findsOneWidget);
+    await tester.tap(find.text('Mark activity done'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 of 5 steps'), findsOneWidget);
+    expect(session.isCompleted('brush-teeth'), isTrue);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
   testWidgets('Daily routine shows picture cards for core activities', (
     tester,
   ) async {
@@ -287,6 +332,10 @@ void main() {
       find.byKey(const ValueKey('teacher-activity-duration')),
       '12',
     );
+    await tester.enterText(
+      find.byKey(const ValueKey('teacher-step-instruction-0')),
+      'Read one page.',
+    );
     await tester.tap(find.text('Save activity'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -355,6 +404,17 @@ void main() {
       find.byKey(const ValueKey('teacher-activity-duration')),
       '18',
     );
+    await tester.enterText(
+      find.byKey(const ValueKey('teacher-step-instruction-0')),
+      'Open the book to your page.',
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('teacher-add-step')));
+    await tester.tap(find.byKey(const ValueKey('teacher-add-step')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('teacher-step-instruction-1')),
+      'Read one page.',
+    );
     await tester.tap(find.text('Save activity'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -409,6 +469,15 @@ void main() {
       scrollable: routineScroll,
     );
     expect(find.text('After-school reading'), findsOneWidget);
+    await tester.tap(find.text('After-school reading'));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 1 of 2'), findsOneWidget);
+    expect(find.text('Open the book to your page.'), findsOneWidget);
+    await tester.tap(find.text('Next step'));
+    await tester.pumpAndSettle();
+    expect(find.text('Read one page.'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
 
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

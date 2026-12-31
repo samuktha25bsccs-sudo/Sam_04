@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:autiroutine/models/routine_activity.dart';
 import 'package:autiroutine/models/routine_period.dart';
+import 'package:autiroutine/models/routine_step.dart';
 import 'package:autiroutine/providers/teacher_workspace_store.dart';
 
 void main() {
@@ -99,6 +100,50 @@ void main() {
           .activitiesFor('milo', period: RoutinePeriod.afternoon)
           .map((activity) => activity.id),
       afternoonRoutineActivities.map((activity) => activity.id),
+    );
+  });
+
+  test('activity instructions serialize and legacy activities still load', () {
+    final activity = afternoonRoutineActivities.first;
+    final restored = RoutineActivity.fromJson(activity.toJson());
+
+    expect(
+      restored.steps.map((step) => step.instruction),
+      activity.steps.map((step) => step.instruction),
+    );
+    final legacy = RoutineActivity.fromJson({
+      'id': 'legacy',
+      'title': 'Legacy activity',
+      'picture': '📚',
+      'durationMinutes': 10,
+    });
+    expect(legacy.steps, isEmpty);
+  });
+
+  test('rejects invalid step instructions before saving a routine', () async {
+    final workspace = TeacherWorkspaceStore();
+    await workspace.load();
+    final invalidActivity = RoutineActivity(
+      id: 'invalid',
+      title: 'Invalid activity',
+      picture: '📚',
+      durationMinutes: 10,
+      steps: const [
+        RoutineStep(id: 'repeat', instruction: 'Open the book.', picture: '📖'),
+        RoutineStep(id: 'repeat', instruction: 'Turn the page.', picture: '📖'),
+      ],
+    );
+
+    await expectLater(
+      workspace.saveRoutineForProfile('milo', [
+        ...defaultRoutineActivities,
+        invalidActivity,
+      ]),
+      throwsArgumentError,
+    );
+    expect(
+      workspace.activitiesFor('milo').map((activity) => activity.id),
+      defaultRoutineActivities.map((activity) => activity.id),
     );
   });
 

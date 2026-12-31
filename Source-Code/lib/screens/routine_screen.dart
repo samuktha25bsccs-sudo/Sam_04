@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/routine_activity.dart';
 import '../models/routine_period.dart';
 import '../providers/routine_session.dart';
+import 'routine_steps_dialog.dart';
 
 class RoutineScreen extends StatelessWidget {
   const RoutineScreen({
@@ -90,6 +91,15 @@ class RoutineScreen extends StatelessWidget {
               completed: session.isCompleted(session.activities[index].id),
               onChanged: () =>
                   session.toggleActivity(session.activities[index].id),
+              onOpenSteps: () => showDialog<void>(
+                context: context,
+                builder: (context) => RoutineStepsDialog(
+                  activity: session.activities[index],
+                  completed: session.isCompleted(session.activities[index].id),
+                  onComplete: () =>
+                      session.toggleActivity(session.activities[index].id),
+                ),
+              ),
             ),
             if (index != session.activities.length - 1)
               const SizedBox(height: 12),
@@ -106,12 +116,14 @@ class _ActivityCard extends StatelessWidget {
     required this.stepNumber,
     required this.completed,
     required this.onChanged,
+    required this.onOpenSteps,
   });
 
   final RoutineActivity activity;
   final int stepNumber;
   final bool completed;
   final VoidCallback onChanged;
+  final VoidCallback onOpenSteps;
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +141,7 @@ class _ActivityCard extends StatelessWidget {
       color: completed ? colors.secondaryContainer : colors.surface,
       child: InkWell(
         borderRadius: BorderRadius.circular(24),
-        onTap: onChanged,
+        onTap: onOpenSteps,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(

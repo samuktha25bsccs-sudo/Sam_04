@@ -20,7 +20,9 @@ is a single-device workspace, not a shared classroom roster.
 
 The daily schedule uses large, pastel picture cards for brushing teeth, bathing,
 dressing, eating, studying, and getting ready for bed. Children can tap a card
-or its checkbox to mark a step complete.
+to follow its illustrated instructions one small step at a time; the final
+instruction completes the activity. The checkbox remains available as a
+shortcut, and routine editors require simple instructions for new activities.
 
 Child nicknames and avatar choices are stored locally on the device and are not
 synced to an account. Routine completion, stars, and the dashboard's activity

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/child_profile.dart';
 import '../models/routine_activity.dart';
 import '../models/routine_period.dart';
+import '../models/routine_step.dart';
 import '../providers/child_profile_store.dart';
 import '../providers/routine_session.dart';
 import '../providers/teacher_workspace_store.dart';
@@ -529,6 +530,7 @@ class _RoutineActivityDialogState extends State<_RoutineActivityDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
   late final TextEditingController _durationController;
+  final List<_ActivityStepDraft> _steps = [];
   late String _selectedPicture;
 
   @override
@@ -539,12 +541,35 @@ class _RoutineActivityDialogState extends State<_RoutineActivityDialog> {
       text: '${widget.activity?.durationMinutes ?? 5}',
     );
     _selectedPicture = widget.activity?.picture ?? _pictures.first;
+    final savedSteps = widget.activity?.steps ?? const <RoutineStep>[];
+    if (savedSteps.isNotEmpty) {
+      _steps.addAll(
+        savedSteps.map(
+          (step) => _ActivityStepDraft(
+            id: step.id,
+            instruction: step.instruction,
+            picture: step.picture,
+          ),
+        ),
+      );
+    } else {
+      _steps.add(
+        _ActivityStepDraft(
+          id: 'step-${DateTime.now().microsecondsSinceEpoch}',
+          instruction: '',
+          picture: _selectedPicture,
+        ),
+      );
+    }
   }
 
   @override
   void dispose() {
     _titleController.dispose();
     _durationController.dispose();
+    for (final step in _steps) {
+      step.dispose();
+    }
     super.dispose();
   }
 
@@ -595,11 +620,73 @@ class _RoutineActivityDialogState extends State<_RoutineActivityDialog> {
                   ChoiceChip(
                     label: Text(picture, style: const TextStyle(fontSize: 20)),
                     selected: _selectedPicture == picture,
-                    onSelected: (_) =>
-                        setState(() => _selectedPicture = picture),
+                    onSelected: (_) => setState(() {
+                      _selectedPicture = picture;
+                      if (_steps.length == 1 &&
+                          _steps.single.controller.text.trim().isEmpty) {
+                        _steps.single.picture = picture;
+                      }
+                    }),
                   ),
               ],
             ),
+            const SizedBox(height: 16),
+            Text('Small steps', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            for (var index = 0; index < _steps.length; index++)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 14, right: 8),
+                    child: Text(
+                      _steps[index].picture,
+                      style: const TextStyle(fontSize: 24),
+                    ),
+                  ),
+                  Expanded(
+                    child: TextFormField(
+                      key: ValueKey('teacher-step-instruction-$index'),
+                      controller: _steps[index].controller,
+                      maxLength: 100,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        labelText: 'Step ${index + 1}',
+                        hintText: 'One small action',
+                        counterText: '',
+                      ),
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                          ? 'Add a short instruction.'
+                          : null,
+                    ),
+                  ),
+                  if (_steps.length > 1)
+                    IconButton(
+                      key: ValueKey('teacher-remove-step-$index'),
+                      tooltip: 'Remove step ${index + 1}',
+                      onPressed: () => setState(() {
+                        _steps.removeAt(index).dispose();
+                      }),
+                      icon: const Icon(Icons.remove_circle_outline),
+                    ),
+                ],
+              ),
+            if (_steps.length < 8)
+              TextButton.icon(
+                key: const ValueKey('teacher-add-step'),
+                onPressed: () => setState(() {
+                  _steps.add(
+                    _ActivityStepDraft(
+                      id: 'step-${DateTime.now().microsecondsSinceEpoch}-${_steps.length}',
+                      instruction: '',
+                      picture: _selectedPicture,
+                    ),
+                  );
+                }),
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Add a small step'),
+              ),
           ],
         ),
       ),
@@ -626,7 +713,29 @@ class _RoutineActivityDialogState extends State<_RoutineActivityDialog> {
         title: _titleController.text.trim(),
         picture: _selectedPicture,
         durationMinutes: int.parse(_durationController.text),
+        steps: [
+          for (final step in _steps)
+            RoutineStep(
+              id: step.id,
+              instruction: step.controller.text.trim(),
+              picture: step.picture,
+            ),
+        ],
       ),
     );
   }
+}
+
+class _ActivityStepDraft {
+  _ActivityStepDraft({
+    required this.id,
+    required String instruction,
+    required this.picture,
+  }) : controller = TextEditingController(text: instruction);
+
+  final String id;
+  final TextEditingController controller;
+  String picture;
+
+  void dispose() => controller.dispose();
 }

@@ -164,6 +164,28 @@ class TeacherWorkspaceStore extends ChangeNotifier {
         'Activity identifiers must be unique.',
       );
     }
+    for (final activity in activities) {
+      final stepIds = activity.steps.map((step) => step.id).toSet();
+      if (stepIds.length != activity.steps.length) {
+        throw ArgumentError.value(
+          activity.steps,
+          'steps',
+          'Step identifiers must be unique within an activity.',
+        );
+      }
+      if (activity.steps.any(
+        (step) =>
+            step.id.isEmpty ||
+            step.instruction.trim().isEmpty ||
+            step.picture.trim().isEmpty,
+      )) {
+        throw ArgumentError.value(
+          activity.steps,
+          'steps',
+          'Each step needs a picture and a simple instruction.',
+        );
+      }
+    }
   }
 
   Future<SharedPreferences> _getPreferences() async {
