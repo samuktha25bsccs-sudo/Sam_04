@@ -21,14 +21,14 @@ class RoutineScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
         children: [
           Text(
-            'Morning routine',
+            'Daily routine',
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            'Take each step at your own pace. You can change a step any time.',
+            'Picture cards show what comes next. Tap a card when you finish a step.',
             style: theme.textTheme.bodyLarge?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -92,29 +92,91 @@ class _ActivityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final pictureSize = MediaQuery.sizeOf(context).width < 380 ? 72.0 : 88.0;
+    final pictureColors = [
+      colors.primaryContainer,
+      colors.secondaryContainer,
+      colors.tertiaryContainer,
+      colors.surfaceContainerHigh,
+    ];
+
     return Card(
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: CircleAvatar(
-          radius: 25,
-          backgroundColor: theme.colorScheme.secondaryContainer,
-          child: Text(activity.picture, style: const TextStyle(fontSize: 24)),
-        ),
-        title: Text(
-          '$stepNumber. ${activity.title}',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
+      color: completed ? colors.secondaryContainer : colors.surface,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: onChanged,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Container(
+                key: ValueKey('activity-picture-${activity.id}'),
+                width: pictureSize,
+                height: pictureSize,
+                decoration: BoxDecoration(
+                  color: pictureColors[(stepNumber - 1) % pictureColors.length],
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                alignment: Alignment.center,
+                child: Semantics(
+                  image: true,
+                  label: '${activity.title} picture',
+                  child: Text(
+                    activity.picture,
+                    style: TextStyle(fontSize: pictureSize * 0.54),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Step $stepNumber',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      activity.title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 16,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${activity.durationMinutes} minutes',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Checkbox(
+                key: ValueKey('activity-${activity.id}'),
+                value: completed,
+                onChanged: (_) => onChanged(),
+                semanticLabel:
+                    'Mark ${activity.title} as ${completed ? 'not done' : 'done'}',
+              ),
+            ],
           ),
         ),
-        subtitle: Text('${activity.durationMinutes} min'),
-        trailing: Checkbox(
-          key: ValueKey('activity-${activity.id}'),
-          value: completed,
-          onChanged: (_) => onChanged(),
-          semanticLabel:
-              'Mark ${activity.title} as ${completed ? 'not done' : 'done'}',
-        ),
-        onTap: onChanged,
       ),
     );
   }

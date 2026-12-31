@@ -446,7 +446,18 @@ class _RoutineActivityDialog extends StatefulWidget {
 }
 
 class _RoutineActivityDialogState extends State<_RoutineActivityDialog> {
-  static const _pictures = ['🧼', '👕', '🪥', '🥣', '🎒', '📚', '🧸', '🌿'];
+  static const _pictures = [
+    '🧼',
+    '🛁',
+    '👕',
+    '🪥',
+    '🥣',
+    '🎒',
+    '📚',
+    '🛏️',
+    '🧸',
+    '🌿',
+  ];
 
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;

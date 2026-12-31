@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:autiroutine/app.dart';
+import 'package:autiroutine/providers/routine_session.dart';
+import 'package:autiroutine/screens/routine_screen.dart';
 
 void main() {
   setUp(() {
@@ -89,15 +91,48 @@ void main() {
 
     await tester.tap(find.text('Schedule'));
     await tester.pumpAndSettle();
-    expect(find.text('0 of 5 steps'), findsOneWidget);
+    expect(find.text('0 of 6 steps'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('activity-brush-teeth')));
     await tester.pumpAndSettle();
-    expect(find.text('1 of 5 steps'), findsOneWidget);
+    expect(find.text('1 of 6 steps'), findsOneWidget);
 
     await tester.tap(find.text('Progress'));
     await tester.pumpAndSettle();
     expect(find.text('1 stars today'), findsOneWidget);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('Daily routine shows picture cards for core activities', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    final session = RoutineSession();
+    addTearDown(session.dispose);
+    await tester.pumpWidget(MaterialApp(home: RoutineScreen(session: session)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Daily routine'), findsOneWidget);
+    expect(find.text('0 of 6 steps'), findsOneWidget);
+    final routineScroll = find.byType(Scrollable).first;
+    const activities = <({String id, String title})>[
+      (id: 'brush-teeth', title: 'Brush your teeth'),
+      (id: 'take-bath', title: 'Take a bath'),
+      (id: 'get-dressed', title: 'Get dressed'),
+      (id: 'eat-breakfast', title: 'Eat breakfast'),
+      (id: 'study-time', title: 'Study time'),
+      (id: 'bedtime', title: 'Get ready for bed'),
+    ];
+
+    for (final activity in activities) {
+      final picture = find.byKey(ValueKey('activity-picture-${activity.id}'));
+      await tester.scrollUntilVisible(picture, 280, scrollable: routineScroll);
+      expect(picture, findsOneWidget);
+      expect(find.text(activity.title), findsOneWidget);
+    }
 
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -124,11 +159,11 @@ void main() {
     expect(find.text('Milo'), findsNWidgets(2));
     final dashboardScroll = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
-      find.text('0 of 5 activities done'),
+      find.text('0 of 6 activities done'),
       300,
       scrollable: dashboardScroll,
     );
-    expect(find.text('0 of 5 activities done'), findsOneWidget);
+    expect(find.text('0 of 6 activities done'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('0 stars today'),
@@ -206,6 +241,11 @@ void main() {
     );
     await tester.tap(find.text('Save activity'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Read a book'),
+      300,
+      scrollable: teacherScroll,
+    );
     expect(find.text('Read a book'), findsOneWidget);
     expect(find.text('12 minutes'), findsOneWidget);
 

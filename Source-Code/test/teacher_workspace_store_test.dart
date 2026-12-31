@@ -32,7 +32,10 @@ void main() {
       restored.activitiesFor('milo').map((activity) => activity.title),
       contains('Read a book'),
     );
-    expect(restored.activitiesFor('other').length, 5);
+    expect(
+      restored.activitiesFor('other').length,
+      defaultRoutineActivities.length,
+    );
   });
 
   test('does not allow editing an unassigned child routine', () async {

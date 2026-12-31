@@ -18,6 +18,10 @@ control returns to the parent dashboard. Teacher view can mark those local
 profiles as assigned and edit each assigned child's routine; it is a
 single-device workspace, not a shared classroom roster.
 
+The daily schedule uses large, pastel picture cards for brushing teeth, bathing,
+dressing, eating, studying, and getting ready for bed. Children can tap a card
+or its checkbox to mark a step complete.
+
 Child nicknames and avatar choices are stored locally on the device and are not
 synced to an account. Routine completion, stars, and the dashboard's activity
 updates are kept in memory for the current app session; they reset when the app

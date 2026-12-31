@@ -50,10 +50,16 @@ class RoutineActivity {
 
 const defaultRoutineActivities = <RoutineActivity>[
   RoutineActivity(
-    id: 'wash-face',
-    title: 'Wash your face',
-    picture: '🧼',
-    durationMinutes: 5,
+    id: 'brush-teeth',
+    title: 'Brush your teeth',
+    picture: '🪥',
+    durationMinutes: 3,
+  ),
+  RoutineActivity(
+    id: 'take-bath',
+    title: 'Take a bath',
+    picture: '🛁',
+    durationMinutes: 15,
   ),
   RoutineActivity(
     id: 'get-dressed',
@@ -62,21 +68,21 @@ const defaultRoutineActivities = <RoutineActivity>[
     durationMinutes: 10,
   ),
   RoutineActivity(
-    id: 'brush-teeth',
-    title: 'Brush your teeth',
-    picture: '🪥',
-    durationMinutes: 3,
-  ),
-  RoutineActivity(
     id: 'eat-breakfast',
     title: 'Eat breakfast',
     picture: '🥣',
     durationMinutes: 15,
   ),
   RoutineActivity(
-    id: 'pack-bag',
-    title: 'Pack your bag',
-    picture: '🎒',
-    durationMinutes: 5,
+    id: 'study-time',
+    title: 'Study time',
+    picture: '📚',
+    durationMinutes: 20,
+  ),
+  RoutineActivity(
+    id: 'bedtime',
+    title: 'Get ready for bed',
+    picture: '🛏️',
+    durationMinutes: 10,
   ),
 ];
