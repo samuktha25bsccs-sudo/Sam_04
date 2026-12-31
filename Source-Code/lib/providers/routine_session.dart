@@ -38,13 +38,40 @@ class RoutineSession extends ChangeNotifier {
       ];
 
   final List<RoutineActivity> activities;
-  final Set<String> _completedIds = {};
+  static const _unassignedProfileId = '__unassigned__';
+  final Map<String, Set<String>> _completedByProfile = {};
+  String _activeProfileKey = _unassignedProfileId;
+
+  Set<String> get _completedIds =>
+      _completedByProfile.putIfAbsent(_activeProfileKey, () => {});
 
   int get completedCount => _completedIds.length;
   int get totalCount => activities.length;
   int get stars => completedCount;
+  List<RoutineActivity> get completedActivities => activities
+      .where((activity) => _completedIds.contains(activity.id))
+      .toList(growable: false);
+  RoutineActivity? get nextActivity {
+    for (final activity in activities) {
+      if (!_completedIds.contains(activity.id)) {
+        return activity;
+      }
+    }
+    return null;
+  }
 
   bool isCompleted(String activityId) => _completedIds.contains(activityId);
+
+  void selectProfile(String? profileId) {
+    final nextProfileKey = profileId ?? _unassignedProfileId;
+    if (_activeProfileKey == nextProfileKey) {
+      return;
+    }
+
+    _activeProfileKey = nextProfileKey;
+    _completedByProfile.putIfAbsent(_activeProfileKey, () => {});
+    notifyListeners();
+  }
 
   void toggleActivity(String activityId) {
     if (!activities.any((activity) => activity.id == activityId)) {

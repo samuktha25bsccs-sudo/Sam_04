@@ -1,15 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:autiroutine/app.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets('Landing page introduces the routine and opens the app', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const AutiRoutineApp());
+    await tester.pumpAndSettle();
 
     expect(
       find.text('A little more clarity,\none step at a time.'),
@@ -37,6 +43,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const AutiRoutineApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Explore the routine'));
     await tester.pumpAndSettle();
     expect(find.text('AutiRoutine'), findsOneWidget);
@@ -59,6 +66,7 @@ void main() {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const AutiRoutineApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Explore the routine'));
     await tester.pumpAndSettle();
 
@@ -75,6 +83,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const AutiRoutineApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Explore the routine'));
     await tester.pumpAndSettle();
 
@@ -89,6 +98,44 @@ void main() {
     await tester.tap(find.text('Progress'));
     await tester.pumpAndSettle();
     expect(find.text('1 stars today'), findsOneWidget);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('Parent dashboard creates a local child profile', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(const AutiRoutineApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Explore the routine'));
+    await tester.pumpAndSettle();
+    expect(find.text('No child profiles yet'), findsOneWidget);
+
+    await tester.tap(find.text('Add child'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Milo');
+    await tester.tap(find.text('Save profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Milo'), findsNWidgets(2));
+    expect(find.text('0 of 5 activities done'), findsOneWidget);
+
+    final dashboardScroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('0 stars today'),
+      300,
+      scrollable: dashboardScroll,
+    );
+    expect(find.text('0 stars today'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('No activity updates yet'),
+      300,
+      scrollable: dashboardScroll,
+    );
+    expect(find.text('No activity updates yet'), findsOneWidget);
 
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

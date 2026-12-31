@@ -10,6 +10,14 @@ flutter run            # Android device / emulator
 flutter build apk --release
 ```
 
+## Parent dashboard data
+
+Child nicknames and avatar choices are stored locally on the device and are not
+synced to an account. Routine completion, stars, and the dashboard's activity
+updates are kept in memory for the current app session; they reset when the app
+closes. Activity updates are in-app summaries, not operating-system push
+notifications.
+
 ## Starting a new project here
 
 If this folder is empty, scaffold the app in place:

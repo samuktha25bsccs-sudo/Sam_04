@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../providers/child_profile_store.dart';
 import '../providers/routine_session.dart';
 import '../theme/app_theme.dart';
 
@@ -7,10 +8,12 @@ class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
     super.key,
     required this.session,
+    required this.profiles,
     required this.onNavigate,
   });
 
   final RoutineSession session;
+  final ChildProfileStore profiles;
   final ValueChanged<int> onNavigate;
 
   @override
@@ -18,79 +21,122 @@ class DashboardScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    final activeProfile = profiles.activeProfile;
+    final nextActivity = session.nextActivity;
+
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 36),
         children: [
           Text(
             'AutiRoutine',
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(color: colors.primary, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'A calmer day starts here',
-            style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(fontWeight: FontWeight.w800),
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
-            'One step at a time. Your routine is ready when you are.',
-            style: Theme.of(context).textTheme.bodyLarge
-                ?.copyWith(color: colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 24),
-          Card(
-            color: isDark ? colors.primaryContainer : AppTheme.mintSurface,
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const CircleAvatar(
-                    radius: 25,
-                    backgroundColor: Colors.white,
-                    child: Icon(
-                      Icons.wb_sunny_outlined,
-                      color: Color(0xFF397E73),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Your day, made simple',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: isDark
-                          ? colors.onPrimaryContainer
-                          : const Color(0xFF283832),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'See each activity in order and take a break whenever you need one.',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: isDark
-                          ? colors.onPrimaryContainer
-                          : const Color(0xFF45574F),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  FilledButton.icon(
-                    onPressed: () => onNavigate(1),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text("Open today's schedule"),
-                  ),
-                ],
-              ),
+            'Parent dashboard',
+            style: theme.textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 8),
           Text(
-            'Today so far',
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800),
+            'A calm overview of today’s routine, progress, and little wins.',
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Children',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _addProfile(context),
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+                label: const Text('Add child'),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
+          if (profiles.profiles.isEmpty)
+            _NoProfilesCard(onAddProfile: () => _addProfile(context))
+          else ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final profile in profiles.profiles)
+                  ChoiceChip(
+                    avatar: Text(profile.avatar),
+                    label: Text(profile.nickname),
+                    selected: profile.id == profiles.activeProfileId,
+                    onSelected: profile.id == profiles.activeProfileId
+                        ? null
+                        : (_) => _selectProfile(context, profile.id),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Card(
+              color: isDark ? colors.primaryContainer : AppTheme.mintSurface,
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 8,
+                ),
+                leading: CircleAvatar(
+                  radius: 25,
+                  backgroundColor: Colors.white,
+                  child: Text(
+                    activeProfile!.avatar,
+                    style: const TextStyle(fontSize: 24),
+                  ),
+                ),
+                title: Text(
+                  activeProfile.nickname,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: isDark
+                        ? colors.onPrimaryContainer
+                        : const Color(0xFF283832),
+                  ),
+                ),
+                subtitle: Text(
+                  'Selected child profile',
+                  style: TextStyle(
+                    color: isDark
+                        ? colors.onPrimaryContainer
+                        : const Color(0xFF45574F),
+                  ),
+                ),
+                trailing: Icon(
+                  Icons.face_retouching_natural_rounded,
+                  color: isDark
+                      ? colors.onPrimaryContainer
+                      : const Color(0xFF4C8276),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 28),
+          _SectionTitle(
+            title: 'Today’s routine',
+            trailing: TextButton(
+              onPressed: () => onNavigate(1),
+              child: const Text('Open schedule'),
+            ),
+          ),
+          const SizedBox(height: 8),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(18),
@@ -98,74 +144,324 @@ class DashboardScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${session.completedCount} of ${session.totalCount} activities done',
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    activeProfile == null
+                        ? 'Add a child profile to start tracking a routine.'
+                        : '${session.completedCount} of ${session.totalCount} activities done',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   LinearProgressIndicator(
-                    value: session.completedCount / session.totalCount,
+                    value: activeProfile == null || session.totalCount == 0
+                        ? 0
+                        : session.completedCount / session.totalCount,
                     minHeight: 8,
                     borderRadius: BorderRadius.circular(8),
                     semanticsLabel: 'Activities completed today',
                   ),
+                  if (activeProfile != null) ...[
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Icon(
+                          nextActivity == null
+                              ? Icons.check_circle_outline_rounded
+                              : Icons.arrow_forward_rounded,
+                          color: colors.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            nextActivity == null
+                                ? 'All routine steps completed'
+                                : 'Up next: ${nextActivity.title}',
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
+          _SectionTitle(title: 'Rewards'),
+          const SizedBox(height: 8),
+          Card(
+            color: isDark ? colors.tertiaryContainer : AppTheme.peachSurface,
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 8,
+              ),
+              leading: Icon(
+                Icons.star_rounded,
+                size: 38,
+                color: isDark
+                    ? colors.onTertiaryContainer
+                    : const Color(0xFFCC8A22),
+              ),
+              title: Text(
+                '${session.stars} ${session.stars == 1 ? 'star' : 'stars'} today',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: isDark
+                      ? colors.onTertiaryContainer
+                      : const Color(0xFF765322),
+                ),
+              ),
+              subtitle: Text(
+                'One star for each completed activity',
+                style: TextStyle(
+                  color: isDark
+                      ? colors.onTertiaryContainer
+                      : const Color(0xFF765322),
+                ),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => onNavigate(2),
+            ),
+          ),
+          const SizedBox(height: 24),
+          _SectionTitle(title: 'Notifications'),
+          const SizedBox(height: 8),
+          Card(
+            child: session.completedActivities.isEmpty
+                ? const ListTile(
+                    leading: Icon(Icons.notifications_none_rounded),
+                    title: Text('No activity updates yet'),
+                    subtitle: Text('Completed routine steps will appear here.'),
+                  )
+                : Column(
+                    children: [
+                      for (final activity
+                          in session.completedActivities.reversed.take(3))
+                        ListTile(
+                          leading: const Icon(Icons.check_circle_outline),
+                          title: Text('${activity.title} completed'),
+                          subtitle: const Text('Routine progress updated'),
+                        ),
+                    ],
+                  ),
+          ),
+          const SizedBox(height: 20),
           Text(
-            'Helpful tools',
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 12),
-          _QuickLink(
-            icon: Icons.emoji_events_outlined,
-            title: 'Celebrate your progress',
-            subtitle: 'See the steps you have completed',
-            onTap: () => onNavigate(2),
-          ),
-          const SizedBox(height: 12),
-          _QuickLink(
-            icon: Icons.forum_outlined,
-            title: 'Share what you need',
-            subtitle: 'Choose a picture to communicate',
-            onTap: () => onNavigate(3),
+            'Nicknames and avatars are saved on this device only. Routine progress resets when the app closes.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
           ),
         ],
       ),
     );
   }
+
+  Future<void> _addProfile(BuildContext context) async {
+    final draft = await showDialog<_ProfileDraft>(
+      context: context,
+      builder: (context) => const _AddProfileDialog(),
+    );
+    if (draft == null || !context.mounted) {
+      return;
+    }
+
+    try {
+      await profiles.addProfile(nickname: draft.nickname, avatar: draft.avatar);
+    } on ArgumentError catch (error) {
+      if (context.mounted) {
+        _showError(context, error.message.toString());
+      }
+    } on StateError catch (error) {
+      if (context.mounted) {
+        _showError(context, error.message.toString());
+      }
+    } on ProfileStoreException catch (error) {
+      if (context.mounted) {
+        _showError(context, error.message);
+      }
+    }
+  }
+
+  Future<void> _selectProfile(BuildContext context, String profileId) async {
+    try {
+      await profiles.selectProfile(profileId);
+    } on ArgumentError catch (error) {
+      if (context.mounted) {
+        _showError(context, error.message.toString());
+      }
+    } on StateError catch (error) {
+      if (context.mounted) {
+        _showError(context, error.message.toString());
+      }
+    } on ProfileStoreException catch (error) {
+      if (context.mounted) {
+        _showError(context, error.message);
+      }
+    }
+  }
+
+  void _showError(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Could not update profile: $message')),
+    );
+  }
 }
 
-class _QuickLink extends StatelessWidget {
-  const _QuickLink({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.title, this.trailing});
 
-  final IconData icon;
   final String title;
-  final String subtitle;
-  final VoidCallback onTap;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-        leading: CircleAvatar(
-          backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-          child: Icon(icon),
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: onTap,
+        trailing ?? const SizedBox.shrink(),
+      ],
+    );
+  }
+}
+
+class _NoProfilesCard extends StatelessWidget {
+  const _NoProfilesCard({required this.onAddProfile});
+
+  final VoidCallback onAddProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      color: theme.colorScheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.face_retouching_natural_rounded,
+              size: 34,
+              color: theme.colorScheme.onSecondaryContainer,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'No child profiles yet',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: theme.colorScheme.onSecondaryContainer,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Add a nickname and choose an avatar to personalize this dashboard.',
+              style: TextStyle(color: theme.colorScheme.onSecondaryContainer),
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onAddProfile,
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+              label: const Text('Add child profile'),
+            ),
+          ],
+        ),
       ),
     );
+  }
+}
+
+typedef _ProfileDraft = ({String nickname, String avatar});
+
+class _AddProfileDialog extends StatefulWidget {
+  const _AddProfileDialog();
+
+  @override
+  State<_AddProfileDialog> createState() => _AddProfileDialogState();
+}
+
+class _AddProfileDialogState extends State<_AddProfileDialog> {
+  static const _avatars = ['🌱', '🦋', '🐢', '🌈', '⭐'];
+
+  final _formKey = GlobalKey<FormState>();
+  final _nicknameController = TextEditingController();
+  String _selectedAvatar = _avatars.first;
+
+  @override
+  void dispose() {
+    _nicknameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Add child profile'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextFormField(
+              controller: _nicknameController,
+              autofocus: true,
+              maxLength: 24,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Child’s nickname',
+                helperText: 'Use a nickname; avoid sensitive details.',
+              ),
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? 'Enter a nickname.'
+                  : null,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Choose an avatar',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final avatar in _avatars)
+                  ChoiceChip(
+                    label: Text(avatar, style: const TextStyle(fontSize: 20)),
+                    selected: _selectedAvatar == avatar,
+                    onSelected: (_) => setState(() => _selectedAvatar = avatar),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(onPressed: _save, child: const Text('Save profile')),
+      ],
+    );
+  }
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    Navigator.of(
+      context,
+    ).pop((nickname: _nicknameController.text.trim(), avatar: _selectedAvatar));
   }
 }
