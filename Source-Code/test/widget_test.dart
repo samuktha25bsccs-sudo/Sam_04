@@ -122,9 +122,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Milo'), findsNWidgets(2));
+    final dashboardScroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('0 of 5 activities done'),
+      300,
+      scrollable: dashboardScroll,
+    );
     expect(find.text('0 of 5 activities done'), findsOneWidget);
 
-    final dashboardScroll = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
       find.text('0 stars today'),
       300,
@@ -165,6 +170,44 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('child-open-routine')));
     await tester.pumpAndSettle();
     expect(find.text("Today's schedule"), findsOneWidget);
+
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Grown-ups'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Teacher dashboard'));
+    await tester.pumpAndSettle();
+    expect(find.text('This device only'), findsOneWidget);
+
+    await tester.tap(find.byType(Switch).first);
+    await tester.pumpAndSettle();
+    final teacherScroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Routine for Milo'),
+      300,
+      scrollable: teacherScroll,
+    );
+    expect(find.text('Routine for Milo'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('teacher-add-activity')),
+      300,
+      scrollable: teacherScroll,
+    );
+    await tester.tap(find.byKey(const ValueKey('teacher-add-activity')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('teacher-activity-title')),
+      'Read a book',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('teacher-activity-duration')),
+      '12',
+    );
+    await tester.tap(find.text('Save activity'));
+    await tester.pumpAndSettle();
+    expect(find.text('Read a book'), findsOneWidget);
+    expect(find.text('12 minutes'), findsOneWidget);
 
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

@@ -3,44 +3,15 @@ import 'package:flutter/foundation.dart';
 import '../models/routine_activity.dart';
 
 class RoutineSession extends ChangeNotifier {
-  RoutineSession()
-    : activities = const [
-        RoutineActivity(
-          id: 'wash-face',
-          title: 'Wash your face',
-          picture: '🧼',
-          durationMinutes: 5,
-        ),
-        RoutineActivity(
-          id: 'get-dressed',
-          title: 'Get dressed',
-          picture: '👕',
-          durationMinutes: 10,
-        ),
-        RoutineActivity(
-          id: 'brush-teeth',
-          title: 'Brush your teeth',
-          picture: '🪥',
-          durationMinutes: 3,
-        ),
-        RoutineActivity(
-          id: 'eat-breakfast',
-          title: 'Eat breakfast',
-          picture: '🥣',
-          durationMinutes: 15,
-        ),
-        RoutineActivity(
-          id: 'pack-bag',
-          title: 'Pack your bag',
-          picture: '🎒',
-          durationMinutes: 5,
-        ),
-      ];
-
-  final List<RoutineActivity> activities;
+  final Map<String, List<RoutineActivity>> _activitiesByProfile = {};
   static const _unassignedProfileId = '__unassigned__';
   final Map<String, Set<String>> _completedByProfile = {};
   String _activeProfileKey = _unassignedProfileId;
+
+  List<RoutineActivity> get activities => _activitiesByProfile.putIfAbsent(
+    _activeProfileKey,
+    () => defaultRoutineActivities,
+  );
 
   Set<String> get _completedIds =>
       _completedByProfile.putIfAbsent(_activeProfileKey, () => {});
@@ -70,6 +41,28 @@ class RoutineSession extends ChangeNotifier {
 
     _activeProfileKey = nextProfileKey;
     _completedByProfile.putIfAbsent(_activeProfileKey, () => {});
+    _activitiesByProfile.putIfAbsent(
+      _activeProfileKey,
+      () => defaultRoutineActivities,
+    );
+    notifyListeners();
+  }
+
+  void setActiveActivities(List<RoutineActivity> activities) {
+    if (activities.isEmpty) {
+      throw ArgumentError.value(activities, 'activities', 'Must not be empty.');
+    }
+    final activityIds = activities.map((activity) => activity.id).toSet();
+    if (activityIds.length != activities.length) {
+      throw ArgumentError.value(
+        activities,
+        'activities',
+        'Activity identifiers must be unique.',
+      );
+    }
+
+    _activitiesByProfile[_activeProfileKey] = List.unmodifiable(activities);
+    _completedIds.removeWhere((id) => !activityIds.contains(id));
     notifyListeners();
   }
 

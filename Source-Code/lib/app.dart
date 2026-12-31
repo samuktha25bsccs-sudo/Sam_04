@@ -6,8 +6,11 @@ import 'screens/landing_screen.dart';
 import 'screens/progress_screen.dart';
 import 'screens/routine_screen.dart';
 import 'screens/support_screen.dart';
+import 'screens/teacher_dashboard_screen.dart';
 import 'providers/child_profile_store.dart';
 import 'providers/routine_session.dart';
+import 'providers/teacher_workspace_store.dart';
+import 'models/routine_activity.dart';
 import 'theme/app_theme.dart';
 
 class AutiRoutineApp extends StatefulWidget {
@@ -21,9 +24,11 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
   final ThemeMode _themeMode = ThemeMode.system;
   final RoutineSession _session = RoutineSession();
   final ChildProfileStore _profiles = ChildProfileStore();
+  final TeacherWorkspaceStore _teacherWorkspace = TeacherWorkspaceStore();
   int _selectedIndex = 0;
   bool _showLanding = true;
   bool _isChildView = false;
+  bool _isTeacherView = false;
   late Future<void> _profilesReady;
 
   @override
@@ -31,6 +36,7 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
     super.initState();
     _session.addListener(_refresh);
     _profiles.addListener(_onProfilesChanged);
+    _teacherWorkspace.addListener(_onTeacherWorkspaceChanged);
     _profilesReady = _loadProfiles();
   }
 
@@ -42,17 +48,65 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
     _profiles
       ..removeListener(_onProfilesChanged)
       ..dispose();
+    _teacherWorkspace
+      ..removeListener(_onTeacherWorkspaceChanged)
+      ..dispose();
     super.dispose();
   }
 
   Future<void> _loadProfiles() async {
     await _profiles.load();
-    _session.selectProfile(_profiles.activeProfileId);
+    await _teacherWorkspace.load();
+    _applyActiveRoutine();
   }
 
   void _onProfilesChanged() {
     _session.selectProfile(_profiles.activeProfileId);
+    if (_teacherWorkspace.isLoaded) {
+      _applyActiveRoutine();
+    }
     _refresh();
+  }
+
+  void _onTeacherWorkspaceChanged() {
+    if (_profiles.activeProfileId != null) {
+      _applyActiveRoutine();
+    }
+    _refresh();
+  }
+
+  void _applyActiveRoutine() {
+    final profileId = _profiles.activeProfileId;
+    _session.selectProfile(profileId);
+    _session.setActiveActivities(
+      profileId == null
+          ? defaultRoutineActivities
+          : _teacherWorkspace.activitiesFor(profileId),
+    );
+  }
+
+  void _openTeacherView() {
+    setState(() {
+      _isChildView = false;
+      _isTeacherView = true;
+      _selectedIndex = 0;
+    });
+  }
+
+  void _openParentView() {
+    setState(() {
+      _isChildView = false;
+      _isTeacherView = false;
+      _selectedIndex = 0;
+    });
+  }
+
+  void _openChildView() {
+    setState(() {
+      _isChildView = true;
+      _isTeacherView = false;
+      _selectedIndex = 0;
+    });
   }
 
   void _refresh() {
@@ -64,25 +118,28 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
   @override
   Widget build(BuildContext context) {
     final destinations = <Widget>[
-      if (_isChildView)
+      if (_isTeacherView)
+        TeacherDashboardScreen(
+          profiles: _profiles,
+          workspace: _teacherWorkspace,
+          session: _session,
+          onNavigate: (index) => setState(() => _selectedIndex = index),
+          onParentView: _openParentView,
+        )
+      else if (_isChildView)
         ChildDashboardScreen(
           profile: _profiles.activeProfile!,
           session: _session,
           onNavigate: (index) => setState(() => _selectedIndex = index),
-          onParentView: () => setState(() {
-            _isChildView = false;
-            _selectedIndex = 0;
-          }),
+          onParentView: _openParentView,
         )
       else
         DashboardScreen(
           session: _session,
           profiles: _profiles,
           onNavigate: (index) => setState(() => _selectedIndex = index),
-          onOpenChildView: () => setState(() {
-            _isChildView = true;
-            _selectedIndex = 0;
-          }),
+          onOpenChildView: _openChildView,
+          onOpenTeacherView: _openTeacherView,
         ),
       RoutineScreen(session: _session),
       ProgressScreen(session: _session),
@@ -110,7 +167,7 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
                         const Icon(Icons.error_outline_rounded, size: 40),
                         const SizedBox(height: 12),
                         const Text(
-                          'Child profiles could not be loaded from this device.',
+                          'Local profiles and teacher workspace could not be loaded.',
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),
@@ -174,8 +231,31 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
                   3,
                 ),
               ];
+              final teacherDestinations = const [
+                _AppDestination(Icons.school_outlined, Icons.school, 'Class'),
+                _AppDestination(
+                  Icons.view_agenda_outlined,
+                  Icons.view_agenda,
+                  'Routine',
+                  1,
+                ),
+                _AppDestination(
+                  Icons.insights_outlined,
+                  Icons.insights,
+                  'Progress',
+                  2,
+                ),
+                _AppDestination(
+                  Icons.forum_outlined,
+                  Icons.forum,
+                  'Support',
+                  3,
+                ),
+              ];
               final navDestinations = _isChildView
                   ? childDestinations
+                  : _isTeacherView
+                  ? teacherDestinations
                   : parentDestinations;
               final selectedDestination = navDestinations.indexWhere(
                 (destination) => destination.pageIndex == _selectedIndex,
@@ -234,7 +314,11 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
                           ),
                         ),
                         child: KeyedSubtree(
-                          key: ValueKey(_selectedIndex),
+                          key: ValueKey((
+                            _selectedIndex,
+                            _isChildView,
+                            _isTeacherView,
+                          )),
                           child: destinations[_selectedIndex],
                         ),
                       ),

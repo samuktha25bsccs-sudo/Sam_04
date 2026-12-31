@@ -11,12 +11,14 @@ class DashboardScreen extends StatelessWidget {
     required this.profiles,
     required this.onNavigate,
     required this.onOpenChildView,
+    required this.onOpenTeacherView,
   });
 
   final RoutineSession session;
   final ChildProfileStore profiles;
   final ValueChanged<int> onNavigate;
   final VoidCallback onOpenChildView;
+  final VoidCallback onOpenTeacherView;
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +70,12 @@ class DashboardScreen extends StatelessWidget {
                   onPressed: onOpenChildView,
                   icon: const Icon(Icons.child_care_rounded),
                   label: const Text('Child dashboard'),
+                ),
+              if (activeProfile != null)
+                OutlinedButton.icon(
+                  onPressed: onOpenTeacherView,
+                  icon: const Icon(Icons.school_outlined),
+                  label: const Text('Teacher dashboard'),
                 ),
               OutlinedButton.icon(
                 onPressed: () => _addProfile(context),
