@@ -13,6 +13,7 @@ class DashboardScreen extends StatelessWidget {
     required this.onNavigate,
     required this.onOpenChildView,
     required this.onOpenTeacherView,
+    required this.onOpenRoutineBuilder,
   });
 
   final RoutineSession session;
@@ -20,6 +21,7 @@ class DashboardScreen extends StatelessWidget {
   final ValueChanged<int> onNavigate;
   final VoidCallback onOpenChildView;
   final VoidCallback onOpenTeacherView;
+  final ValueChanged<BuildContext> onOpenRoutineBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +79,13 @@ class DashboardScreen extends StatelessWidget {
                   onPressed: onOpenTeacherView,
                   icon: const Icon(Icons.school_outlined),
                   label: const Text('Teacher dashboard'),
+                ),
+              if (activeProfile != null)
+                OutlinedButton.icon(
+                  key: const ValueKey('open-routine-builder'),
+                  onPressed: () => onOpenRoutineBuilder(context),
+                  icon: const Icon(Icons.edit_calendar_outlined),
+                  label: const Text('Build routines'),
                 ),
               OutlinedButton.icon(
                 onPressed: () => _addProfile(context),

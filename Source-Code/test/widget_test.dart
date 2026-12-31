@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:autiroutine/app.dart';
+import 'package:autiroutine/models/routine_activity.dart';
+import 'package:autiroutine/models/routine_period.dart';
 import 'package:autiroutine/providers/routine_session.dart';
 import 'package:autiroutine/screens/routine_screen.dart';
 
@@ -91,11 +93,11 @@ void main() {
 
     await tester.tap(find.text('Schedule'));
     await tester.pumpAndSettle();
-    expect(find.text('0 of 6 steps'), findsOneWidget);
+    expect(find.text('0 of 5 steps'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('activity-brush-teeth')));
     await tester.pumpAndSettle();
-    expect(find.text('1 of 6 steps'), findsOneWidget);
+    expect(find.text('1 of 5 steps'), findsOneWidget);
 
     await tester.tap(find.text('Progress'));
     await tester.pumpAndSettle();
@@ -112,22 +114,56 @@ void main() {
     tester.view.devicePixelRatio = 1;
     final session = RoutineSession();
     addTearDown(session.dispose);
-    await tester.pumpWidget(MaterialApp(home: RoutineScreen(session: session)));
+    var selectedPeriod = RoutinePeriod.morning;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => RoutineScreen(
+            session: session,
+            selectedPeriod: selectedPeriod,
+            onPeriodChanged: (period) {
+              setState(() => selectedPeriod = period);
+              session.selectRoutine(null, period);
+              session.setActiveActivities(defaultRoutineActivitiesFor(period));
+            },
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Daily routine'), findsOneWidget);
-    expect(find.text('0 of 6 steps'), findsOneWidget);
+    expect(find.text('0 of 5 steps'), findsOneWidget);
     final routineScroll = find.byType(Scrollable).first;
-    const activities = <({String id, String title})>[
-      (id: 'brush-teeth', title: 'Brush your teeth'),
-      (id: 'take-bath', title: 'Take a bath'),
-      (id: 'get-dressed', title: 'Get dressed'),
-      (id: 'eat-breakfast', title: 'Eat breakfast'),
-      (id: 'study-time', title: 'Study time'),
-      (id: 'bedtime', title: 'Get ready for bed'),
+    const activities = <({String id, String title, RoutinePeriod period})>[
+      (
+        id: 'brush-teeth',
+        title: 'Brush your teeth',
+        period: RoutinePeriod.morning,
+      ),
+      (id: 'take-bath', title: 'Take a bath', period: RoutinePeriod.morning),
+      (id: 'get-dressed', title: 'Get dressed', period: RoutinePeriod.morning),
+      (id: 'eat-lunch', title: 'Eat lunch', period: RoutinePeriod.afternoon),
+      (id: 'study-time', title: 'Study time', period: RoutinePeriod.afternoon),
+      (id: 'eat-dinner', title: 'Eat dinner', period: RoutinePeriod.evening),
+      (id: 'bedtime', title: 'Get ready for bed', period: RoutinePeriod.night),
     ];
 
     for (final activity in activities) {
+      if (activity.period != selectedPeriod) {
+        await tester.drag(routineScroll, const Offset(0, 1000));
+        await tester.pumpAndSettle();
+        final periodChip = find.byKey(
+          ValueKey('routine-period-${activity.period.name}'),
+        );
+        await tester.scrollUntilVisible(
+          periodChip,
+          280,
+          scrollable: routineScroll,
+        );
+        await tester.tap(periodChip);
+        await tester.pumpAndSettle();
+      }
       final picture = find.byKey(ValueKey('activity-picture-${activity.id}'));
       await tester.scrollUntilVisible(picture, 280, scrollable: routineScroll);
       expect(picture, findsOneWidget);
@@ -159,11 +195,11 @@ void main() {
     expect(find.text('Milo'), findsNWidgets(2));
     final dashboardScroll = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
-      find.text('0 of 6 activities done'),
+      find.text('0 of 5 activities done'),
       300,
       scrollable: dashboardScroll,
     );
-    expect(find.text('0 of 6 activities done'), findsOneWidget);
+    expect(find.text('0 of 5 activities done'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('0 stars today'),
@@ -218,11 +254,23 @@ void main() {
     await tester.pumpAndSettle();
     final teacherScroll = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
-      find.text('Routine for Milo'),
+      find.text('Morning routine for Milo'),
       300,
       scrollable: teacherScroll,
     );
-    expect(find.text('Routine for Milo'), findsOneWidget);
+    expect(find.text('Morning routine for Milo'), findsOneWidget);
+
+    final afternoonChip = find.byKey(
+      const ValueKey('builder-period-afternoon'),
+    );
+    await tester.scrollUntilVisible(
+      afternoonChip,
+      300,
+      scrollable: teacherScroll,
+    );
+    await tester.tap(afternoonChip);
+    await tester.pumpAndSettle();
+    expect(find.text('Afternoon routine for Milo'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('teacher-add-activity')),
@@ -248,6 +296,119 @@ void main() {
     );
     expect(find.text('Read a book'), findsOneWidget);
     expect(find.text('12 minutes'), findsOneWidget);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('Parents can build separate routines for each part of the day', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(const AutiRoutineApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Explore the routine'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Add child'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Milo');
+    await tester.tap(find.text('Save profile'));
+    await tester.pumpAndSettle();
+
+    final dashboardScroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('open-routine-builder')),
+      300,
+      scrollable: dashboardScroll,
+    );
+    await tester.tap(find.byKey(const ValueKey('open-routine-builder')));
+    await tester.pumpAndSettle();
+    expect(find.text('Routine builder'), findsOneWidget);
+
+    final builderScroll = find.byType(Scrollable).first;
+    final afternoonChip = find.byKey(
+      const ValueKey('builder-period-afternoon'),
+    );
+    await tester.scrollUntilVisible(
+      afternoonChip,
+      300,
+      scrollable: builderScroll,
+    );
+    await tester.tap(afternoonChip);
+    await tester.pumpAndSettle();
+    expect(find.text('Afternoon routine for Milo'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('teacher-add-activity')),
+      300,
+      scrollable: builderScroll,
+    );
+    await tester.tap(find.byKey(const ValueKey('teacher-add-activity')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('teacher-activity-title')),
+      'After-school reading',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('teacher-activity-duration')),
+      '18',
+    );
+    await tester.tap(find.text('Save activity'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('After-school reading'),
+      300,
+      scrollable: builderScroll,
+    );
+    expect(find.text('After-school reading'), findsOneWidget);
+
+    await tester.drag(builderScroll, const Offset(0, 1500));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('builder-period-evening')),
+      300,
+      scrollable: builderScroll,
+    );
+    await tester.tap(find.byKey(const ValueKey('builder-period-evening')));
+    await tester.pumpAndSettle();
+    expect(find.text('Evening routine for Milo'), findsOneWidget);
+    await tester.drag(builderScroll, const Offset(0, 1500));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('builder-period-afternoon')),
+      300,
+      scrollable: builderScroll,
+    );
+    await tester.tap(afternoonChip);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('After-school reading'),
+      300,
+      scrollable: builderScroll,
+    );
+    expect(find.text('After-school reading'), findsOneWidget);
+
+    await tester.drag(builderScroll, const Offset(0, 1500));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Done'),
+      300,
+      scrollable: builderScroll,
+    );
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Schedule'));
+    await tester.pumpAndSettle();
+    expect(find.text('Afternoon'), findsOneWidget);
+    final routineScroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('After-school reading'),
+      300,
+      scrollable: routineScroll,
+    );
+    expect(find.text('After-school reading'), findsOneWidget);
 
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

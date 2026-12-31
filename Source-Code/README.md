@@ -13,10 +13,10 @@ flutter build apk --release
 ## Profiles and dashboards
 
 The parent dashboard can create, select, and edit multiple child profiles, then
-open a child view with large routine and communication actions. A grown-up
-control returns to the parent dashboard. Teacher view can mark those local
-profiles as assigned and edit each assigned child's routine; it is a
-single-device workspace, not a shared classroom roster.
+build customized morning, afternoon, evening, and night routines for a selected
+child. A grown-up control returns to the parent dashboard. Teacher view can mark
+those local profiles as assigned and edit each assigned child's routines; it
+is a single-device workspace, not a shared classroom roster.
 
 The daily schedule uses large, pastel picture cards for brushing teeth, bathing,
 dressing, eating, studying, and getting ready for bed. Children can tap a card

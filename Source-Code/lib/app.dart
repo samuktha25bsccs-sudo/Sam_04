@@ -11,6 +11,7 @@ import 'providers/child_profile_store.dart';
 import 'providers/routine_session.dart';
 import 'providers/teacher_workspace_store.dart';
 import 'models/routine_activity.dart';
+import 'models/routine_period.dart';
 import 'theme/app_theme.dart';
 
 class AutiRoutineApp extends StatefulWidget {
@@ -26,6 +27,7 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
   final ChildProfileStore _profiles = ChildProfileStore();
   final TeacherWorkspaceStore _teacherWorkspace = TeacherWorkspaceStore();
   int _selectedIndex = 0;
+  RoutinePeriod _selectedRoutinePeriod = RoutinePeriod.morning;
   bool _showLanding = true;
   bool _isChildView = false;
   bool _isTeacherView = false;
@@ -61,7 +63,7 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
   }
 
   void _onProfilesChanged() {
-    _session.selectProfile(_profiles.activeProfileId);
+    _session.selectRoutine(_profiles.activeProfileId, _selectedRoutinePeriod);
     if (_teacherWorkspace.isLoaded) {
       _applyActiveRoutine();
     }
@@ -77,11 +79,57 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
 
   void _applyActiveRoutine() {
     final profileId = _profiles.activeProfileId;
-    _session.selectProfile(profileId);
+    _session.selectRoutine(profileId, _selectedRoutinePeriod);
     _session.setActiveActivities(
       profileId == null
-          ? defaultRoutineActivities
-          : _teacherWorkspace.activitiesFor(profileId),
+          ? defaultRoutineActivitiesFor(_selectedRoutinePeriod)
+          : _teacherWorkspace.activitiesFor(
+              profileId,
+              period: _selectedRoutinePeriod,
+            ),
+    );
+  }
+
+  void _selectRoutinePeriod(RoutinePeriod period) {
+    if (_selectedRoutinePeriod == period) {
+      return;
+    }
+    _selectedRoutinePeriod = period;
+    _applyActiveRoutine();
+  }
+
+  Future<void> _openRoutineBuilder(BuildContext context) async {
+    var routePeriod = _selectedRoutinePeriod;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => StatefulBuilder(
+          builder: (context, setRouteState) => AnimatedBuilder(
+            animation: Listenable.merge([
+              _profiles,
+              _teacherWorkspace,
+              _session,
+            ]),
+            builder: (context, _) => Scaffold(
+              body: TeacherDashboardScreen(
+                profiles: _profiles,
+                workspace: _teacherWorkspace,
+                session: _session,
+                isParentMode: true,
+                selectedPeriod: routePeriod,
+                onPeriodChanged: (period) {
+                  setRouteState(() => routePeriod = period);
+                  _selectRoutinePeriod(period);
+                },
+                onNavigate: (index) {
+                  Navigator.of(routeContext).pop();
+                  setState(() => _selectedIndex = index);
+                },
+                onParentView: () => Navigator.of(routeContext).pop(),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -125,6 +173,8 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
           session: _session,
           onNavigate: (index) => setState(() => _selectedIndex = index),
           onParentView: _openParentView,
+          selectedPeriod: _selectedRoutinePeriod,
+          onPeriodChanged: _selectRoutinePeriod,
         )
       else if (_isChildView)
         ChildDashboardScreen(
@@ -140,8 +190,13 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
           onNavigate: (index) => setState(() => _selectedIndex = index),
           onOpenChildView: _openChildView,
           onOpenTeacherView: _openTeacherView,
+          onOpenRoutineBuilder: _openRoutineBuilder,
         ),
-      RoutineScreen(session: _session),
+      RoutineScreen(
+        session: _session,
+        selectedPeriod: _selectedRoutinePeriod,
+        onPeriodChanged: _selectRoutinePeriod,
+      ),
       ProgressScreen(session: _session),
       const SupportScreen(),
     ];

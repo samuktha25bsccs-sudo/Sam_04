@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/child_profile.dart';
 import '../models/routine_activity.dart';
+import '../models/routine_period.dart';
 import '../providers/child_profile_store.dart';
 import '../providers/routine_session.dart';
 import '../providers/teacher_workspace_store.dart';
@@ -15,6 +16,9 @@ class TeacherDashboardScreen extends StatelessWidget {
     required this.session,
     required this.onNavigate,
     required this.onParentView,
+    required this.selectedPeriod,
+    required this.onPeriodChanged,
+    this.isParentMode = false,
   });
 
   final ChildProfileStore profiles;
@@ -22,15 +26,20 @@ class TeacherDashboardScreen extends StatelessWidget {
   final RoutineSession session;
   final ValueChanged<int> onNavigate;
   final VoidCallback onParentView;
+  final RoutinePeriod selectedPeriod;
+  final ValueChanged<RoutinePeriod> onPeriodChanged;
+  final bool isParentMode;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final selectedProfile = _selectedAssignedProfile;
+    final selectedProfile = isParentMode
+        ? profiles.activeProfile
+        : _selectedAssignedProfile;
     final activities = selectedProfile == null
         ? const <RoutineActivity>[]
-        : workspace.activitiesFor(selectedProfile.id);
+        : workspace.activitiesFor(selectedProfile.id, period: selectedPeriod);
 
     return SafeArea(
       child: ListView(
@@ -40,7 +49,7 @@ class TeacherDashboardScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Teacher dashboard',
+                  isParentMode ? 'Routine builder' : 'Teacher dashboard',
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
@@ -48,14 +57,20 @@ class TeacherDashboardScreen extends StatelessWidget {
               ),
               TextButton.icon(
                 onPressed: onParentView,
-                icon: const Icon(Icons.family_restroom_rounded),
-                label: const Text('Parent view'),
+                icon: Icon(
+                  isParentMode
+                      ? Icons.check_rounded
+                      : Icons.family_restroom_rounded,
+                ),
+                label: Text(isParentMode ? 'Done' : 'Parent view'),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            'Manage local child assignments, routines, and progress.',
+            isParentMode
+                ? 'Create a predictable routine for each part of the day.'
+                : 'Manage local child assignments, routines, and progress.',
             style: theme.textTheme.bodyLarge?.copyWith(
               color: colors.onSurfaceVariant,
             ),
@@ -63,63 +78,102 @@ class TeacherDashboardScreen extends StatelessWidget {
           const SizedBox(height: 12),
           Card(
             color: colors.secondaryContainer,
-            child: const ListTile(
-              leading: Icon(Icons.devices_rounded),
-              title: Text('This device only'),
+            child: ListTile(
+              leading: const Icon(Icons.devices_rounded),
+              title: const Text('This device only'),
               subtitle: Text(
-                'Assignments and routine edits are not shared with parent accounts.',
+                isParentMode
+                    ? 'Your routine changes are saved on this device.'
+                    : 'Assignments and routine edits are not shared with parent accounts.',
               ),
             ),
           ),
           const SizedBox(height: 24),
-          _TeacherSectionTitle(
-            title: 'Assigned children',
-            trailing: Text(
-              '${workspace.assignedProfileIds.length}',
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: colors.primary,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (profiles.profiles.isEmpty)
-            const Card(
-              child: ListTile(
-                leading: Icon(Icons.person_outline_rounded),
-                title: Text('No child profiles on this device'),
-                subtitle: Text('Add a profile from Parent view first.'),
-              ),
-            )
-          else
-            for (final profile in profiles.profiles)
-              _ChildAssignmentTile(
-                key: ValueKey('teacher-assignment-${profile.id}'),
-                profile: profile,
-                assigned: workspace.isAssigned(profile.id),
-                selected: selectedProfile?.id == profile.id,
-                onSelect: () => _selectChild(context, profile),
-                onAssignmentChanged: (assigned) =>
-                    _setAssignment(context, profile, assigned),
-              ),
-          if (profiles.profiles.isNotEmpty &&
-              workspace.assignedProfileIds.isEmpty) ...[
+          if (isParentMode) ...[
+            _TeacherSectionTitle(title: 'Choose a child'),
             const SizedBox(height: 8),
-            Text(
-              'Turn on a child’s assignment to manage their routine here.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final profile in profiles.profiles)
+                  ChoiceChip(
+                    key: ValueKey('builder-profile-${profile.id}'),
+                    avatar: Text(profile.avatar),
+                    label: Text(profile.nickname),
+                    selected: profile.id == profiles.activeProfileId,
+                    onSelected: (_) => _selectChild(context, profile),
+                  ),
+              ],
+            ),
+          ] else ...[
+            _TeacherSectionTitle(
+              title: 'Assigned children',
+              trailing: Text(
+                '${workspace.assignedProfileIds.length}',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
+            const SizedBox(height: 8),
+            if (profiles.profiles.isEmpty)
+              const Card(
+                child: ListTile(
+                  leading: Icon(Icons.person_outline_rounded),
+                  title: Text('No child profiles on this device'),
+                  subtitle: Text('Add a profile from Parent view first.'),
+                ),
+              )
+            else
+              for (final profile in profiles.profiles)
+                _ChildAssignmentTile(
+                  key: ValueKey('teacher-assignment-${profile.id}'),
+                  profile: profile,
+                  assigned: workspace.isAssigned(profile.id),
+                  selected: selectedProfile?.id == profile.id,
+                  onSelect: () => _selectChild(context, profile),
+                  onAssignmentChanged: (assigned) =>
+                      _setAssignment(context, profile, assigned),
+                ),
+            if (profiles.profiles.isNotEmpty &&
+                workspace.assignedProfileIds.isEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Turn on a child’s assignment to manage their routine here.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
           ],
           if (selectedProfile != null) ...[
             const SizedBox(height: 24),
+            _TeacherSectionTitle(title: 'Choose a time of day'),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final period in RoutinePeriod.values)
+                  ChoiceChip(
+                    key: ValueKey('builder-period-${period.name}'),
+                    label: Text(period.label),
+                    selected: period == selectedPeriod,
+                    onSelected: (_) => onPeriodChanged(period),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 20),
             _TeacherSectionTitle(
               title: 'Progress for ${selectedProfile.nickname}',
-              trailing: TextButton(
-                onPressed: () => onNavigate(2),
-                child: const Text('Full progress'),
-              ),
+              trailing: isParentMode
+                  ? null
+                  : TextButton(
+                      onPressed: () => onNavigate(2),
+                      child: const Text('Full progress'),
+                    ),
             ),
             const SizedBox(height: 8),
             Card(
@@ -156,7 +210,8 @@ class TeacherDashboardScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             _TeacherSectionTitle(
-              title: 'Routine for ${selectedProfile.nickname}',
+              title:
+                  '${selectedPeriod.label} routine for ${selectedProfile.nickname}',
               trailing: FilledButton.icon(
                 key: const ValueKey('teacher-add-activity'),
                 onPressed: () => _editActivity(context, selectedProfile),
@@ -265,7 +320,7 @@ class TeacherDashboardScreen extends StatelessWidget {
   }
 
   Future<void> _selectChild(BuildContext context, ChildProfile profile) async {
-    if (!workspace.isAssigned(profile.id)) {
+    if (!isParentMode && !workspace.isAssigned(profile.id)) {
       return;
     }
     try {
@@ -298,7 +353,7 @@ class TeacherDashboardScreen extends StatelessWidget {
       return;
     }
 
-    final current = workspace.activitiesFor(profile.id);
+    final current = workspace.activitiesFor(profile.id, period: selectedPeriod);
     final next = [...current];
     final index = next.indexWhere((item) => item.id == updatedActivity.id);
     if (index == -1) {
@@ -348,7 +403,19 @@ class TeacherDashboardScreen extends StatelessWidget {
     List<RoutineActivity> activities,
   ) async {
     try {
-      await workspace.saveRoutine(profile.id, activities);
+      if (isParentMode) {
+        await workspace.saveRoutineForProfile(
+          profile.id,
+          activities,
+          period: selectedPeriod,
+        );
+      } else {
+        await workspace.saveRoutine(
+          profile.id,
+          activities,
+          period: selectedPeriod,
+        );
+      }
     } on ArgumentError catch (error) {
       if (context.mounted) {
         _showError(context, error.message.toString());
@@ -365,9 +432,9 @@ class TeacherDashboardScreen extends StatelessWidget {
   }
 
   void _showError(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Could not update teacher workspace: $message')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Could not save routine: $message')));
   }
 }
 

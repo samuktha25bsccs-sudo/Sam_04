@@ -1,3 +1,5 @@
+import 'routine_period.dart';
+
 class RoutineActivity {
   const RoutineActivity({
     required this.id,
@@ -48,7 +50,7 @@ class RoutineActivity {
   }
 }
 
-const defaultRoutineActivities = <RoutineActivity>[
+const morningRoutineActivities = <RoutineActivity>[
   RoutineActivity(
     id: 'brush-teeth',
     title: 'Brush your teeth',
@@ -74,10 +76,85 @@ const defaultRoutineActivities = <RoutineActivity>[
     durationMinutes: 15,
   ),
   RoutineActivity(
+    id: 'pack-bag',
+    title: 'Pack your bag',
+    picture: '🎒',
+    durationMinutes: 5,
+  ),
+];
+
+const afternoonRoutineActivities = <RoutineActivity>[
+  RoutineActivity(
+    id: 'eat-lunch',
+    title: 'Eat lunch',
+    picture: '🥪',
+    durationMinutes: 20,
+  ),
+  RoutineActivity(
     id: 'study-time',
     title: 'Study time',
     picture: '📚',
     durationMinutes: 20,
+  ),
+  RoutineActivity(
+    id: 'outside-play',
+    title: 'Play outside',
+    picture: '⚽',
+    durationMinutes: 30,
+  ),
+  RoutineActivity(
+    id: 'water-break',
+    title: 'Have some water',
+    picture: '💧',
+    durationMinutes: 5,
+  ),
+];
+
+const eveningRoutineActivities = <RoutineActivity>[
+  RoutineActivity(
+    id: 'evening-snack',
+    title: 'Have a snack',
+    picture: '🍎',
+    durationMinutes: 10,
+  ),
+  RoutineActivity(
+    id: 'play-time',
+    title: 'Play time',
+    picture: '🧸',
+    durationMinutes: 30,
+  ),
+  RoutineActivity(
+    id: 'eat-dinner',
+    title: 'Eat dinner',
+    picture: '🍲',
+    durationMinutes: 20,
+  ),
+  RoutineActivity(
+    id: 'tidy-toys',
+    title: 'Tidy up toys',
+    picture: '🧹',
+    durationMinutes: 10,
+  ),
+];
+
+const nightRoutineActivities = <RoutineActivity>[
+  RoutineActivity(
+    id: 'brush-teeth-night',
+    title: 'Brush your teeth',
+    picture: '🪥',
+    durationMinutes: 3,
+  ),
+  RoutineActivity(
+    id: 'put-on-pajamas',
+    title: 'Put on pajamas',
+    picture: '👕',
+    durationMinutes: 5,
+  ),
+  RoutineActivity(
+    id: 'story-time',
+    title: 'Read a bedtime story',
+    picture: '📖',
+    durationMinutes: 10,
   ),
   RoutineActivity(
     id: 'bedtime',
@@ -86,3 +163,13 @@ const defaultRoutineActivities = <RoutineActivity>[
     durationMinutes: 10,
   ),
 ];
+
+const defaultRoutineActivities = morningRoutineActivities;
+
+List<RoutineActivity> defaultRoutineActivitiesFor(RoutinePeriod period) =>
+    switch (period) {
+      RoutinePeriod.morning => morningRoutineActivities,
+      RoutinePeriod.afternoon => afternoonRoutineActivities,
+      RoutinePeriod.evening => eveningRoutineActivities,
+      RoutinePeriod.night => nightRoutineActivities,
+    };

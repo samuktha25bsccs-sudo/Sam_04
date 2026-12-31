@@ -1,12 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/routine_activity.dart';
+import '../models/routine_period.dart';
 import '../providers/routine_session.dart';
 
 class RoutineScreen extends StatelessWidget {
-  const RoutineScreen({super.key, required this.session});
+  const RoutineScreen({
+    super.key,
+    required this.session,
+    this.selectedPeriod = RoutinePeriod.morning,
+    this.onPeriodChanged,
+  });
 
   final RoutineSession session;
+  final RoutinePeriod selectedPeriod;
+  final ValueChanged<RoutinePeriod>? onPeriodChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +40,22 @@ class RoutineScreen extends StatelessWidget {
             style: theme.textTheme.bodyLarge?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final period in RoutinePeriod.values)
+                ChoiceChip(
+                  key: ValueKey('routine-period-${period.name}'),
+                  label: Text(period.label),
+                  selected: period == selectedPeriod,
+                  onSelected: onPeriodChanged == null
+                      ? null
+                      : (_) => onPeriodChanged!(period),
+                ),
+            ],
           ),
           const SizedBox(height: 20),
           Card(

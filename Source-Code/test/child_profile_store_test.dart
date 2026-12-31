@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:autiroutine/models/child_profile.dart';
+import 'package:autiroutine/models/routine_period.dart';
 import 'package:autiroutine/providers/child_profile_store.dart';
 import 'package:autiroutine/providers/routine_session.dart';
 
@@ -109,5 +110,22 @@ void main() {
     expect(session.completedCount, 1);
     expect(session.isCompleted('brush-teeth'), isTrue);
     expect(session.isCompleted('eat-breakfast'), isFalse);
+  });
+
+  test('keeps routine progress separate for each part of the day', () {
+    final session = RoutineSession();
+    session.selectRoutine('milo', RoutinePeriod.morning);
+    session.toggleActivity('brush-teeth');
+    expect(session.completedCount, 1);
+
+    session.selectRoutine('milo', RoutinePeriod.night);
+    expect(session.completedCount, 0);
+    session.toggleActivity('bedtime');
+    expect(session.completedCount, 1);
+
+    session.selectRoutine('milo', RoutinePeriod.morning);
+    expect(session.completedCount, 1);
+    session.selectRoutine('milo', RoutinePeriod.night);
+    expect(session.completedCount, 1);
   });
 }

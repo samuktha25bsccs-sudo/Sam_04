@@ -1,20 +1,23 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/routine_activity.dart';
+import '../models/routine_period.dart';
 
 class RoutineSession extends ChangeNotifier {
-  final Map<String, List<RoutineActivity>> _activitiesByProfile = {};
-  static const _unassignedProfileId = '__unassigned__';
-  final Map<String, Set<String>> _completedByProfile = {};
-  String _activeProfileKey = _unassignedProfileId;
+  final Map<_RoutineKey, List<RoutineActivity>> _activitiesByRoutine = {};
+  final Map<_RoutineKey, Set<String>> _completedByRoutine = {};
+  _RoutineKey _activeRoutineKey = (
+    profileId: null,
+    period: RoutinePeriod.morning,
+  );
 
-  List<RoutineActivity> get activities => _activitiesByProfile.putIfAbsent(
-    _activeProfileKey,
-    () => defaultRoutineActivities,
+  List<RoutineActivity> get activities => _activitiesByRoutine.putIfAbsent(
+    _activeRoutineKey,
+    () => defaultRoutineActivitiesFor(_activeRoutineKey.period),
   );
 
   Set<String> get _completedIds =>
-      _completedByProfile.putIfAbsent(_activeProfileKey, () => {});
+      _completedByRoutine.putIfAbsent(_activeRoutineKey, () => {});
 
   int get completedCount => _completedIds.length;
   int get totalCount => activities.length;
@@ -33,17 +36,20 @@ class RoutineSession extends ChangeNotifier {
 
   bool isCompleted(String activityId) => _completedIds.contains(activityId);
 
-  void selectProfile(String? profileId) {
-    final nextProfileKey = profileId ?? _unassignedProfileId;
-    if (_activeProfileKey == nextProfileKey) {
+  void selectProfile(String? profileId) =>
+      selectRoutine(profileId, RoutinePeriod.morning);
+
+  void selectRoutine(String? profileId, RoutinePeriod period) {
+    final nextRoutineKey = (profileId: profileId, period: period);
+    if (_activeRoutineKey == nextRoutineKey) {
       return;
     }
 
-    _activeProfileKey = nextProfileKey;
-    _completedByProfile.putIfAbsent(_activeProfileKey, () => {});
-    _activitiesByProfile.putIfAbsent(
-      _activeProfileKey,
-      () => defaultRoutineActivities,
+    _activeRoutineKey = nextRoutineKey;
+    _completedByRoutine.putIfAbsent(_activeRoutineKey, () => {});
+    _activitiesByRoutine.putIfAbsent(
+      _activeRoutineKey,
+      () => defaultRoutineActivitiesFor(period),
     );
     notifyListeners();
   }
@@ -61,7 +67,7 @@ class RoutineSession extends ChangeNotifier {
       );
     }
 
-    _activitiesByProfile[_activeProfileKey] = List.unmodifiable(activities);
+    _activitiesByRoutine[_activeRoutineKey] = List.unmodifiable(activities);
     _completedIds.removeWhere((id) => !activityIds.contains(id));
     notifyListeners();
   }
@@ -77,3 +83,5 @@ class RoutineSession extends ChangeNotifier {
     notifyListeners();
   }
 }
+
+typedef _RoutineKey = ({String? profileId, RoutinePeriod period});
