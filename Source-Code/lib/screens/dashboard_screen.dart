@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../providers/routine_session.dart';
+import '../theme/app_theme.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
@@ -14,7 +15,9 @@ class DashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 36),
@@ -38,7 +41,7 @@ class DashboardScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Card(
-            color: const Color(0xFFE7F3ED),
+            color: isDark ? colors.primaryContainer : AppTheme.mintSurface,
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -55,14 +58,21 @@ class DashboardScreen extends StatelessWidget {
                   const SizedBox(height: 18),
                   Text(
                     'Your day, made simple',
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: isDark
+                          ? colors.onPrimaryContainer
+                          : const Color(0xFF283832),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'See each activity in order and take a break whenever you need one.',
-                    style: Theme.of(context).textTheme.bodyLarge
-                        ?.copyWith(color: const Color(0xFF3B5149)),
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: isDark
+                          ? colors.onPrimaryContainer
+                          : const Color(0xFF45574F),
+                    ),
                   ),
                   const SizedBox(height: 18),
                   FilledButton.icon(

@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_theme.dart';
+import '../widgets/routine_illustration.dart';
+
 class LandingScreen extends StatelessWidget {
   const LandingScreen({super.key, required this.onGetStarted});
 
@@ -26,6 +29,7 @@ class LandingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -53,19 +57,21 @@ class LandingScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 32),
-                  Card(
-                    color: const Color(0xFFE7F3ED),
-                    child: Padding(
-                      padding: const EdgeInsets.all(28),
-                      child: Column(
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isWide = constraints.maxWidth >= 640;
+                      final copy = Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'A little more clarity,\none step at a time.',
                             style: theme.textTheme.displaySmall?.copyWith(
-                              height: 1.15,
+                              height: 1.12,
                               fontWeight: FontWeight.w800,
-                              color: const Color(0xFF24332F),
+                              color: isDark
+                                  ? theme.colorScheme.onPrimaryContainer
+                                  : const Color(0xFF283832),
+                              letterSpacing: -0.8,
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -74,8 +80,10 @@ class LandingScreen extends StatelessWidget {
                             child: Text(
                               'A visual daily routine for autistic children and the people who support them. Move through activities at a comfortable pace.',
                               style: theme.textTheme.titleMedium?.copyWith(
-                                height: 1.5,
-                                color: const Color(0xFF3B5149),
+                                height: 1.55,
+                                color: isDark
+                                    ? theme.colorScheme.onPrimaryContainer
+                                    : const Color(0xFF45574F),
                               ),
                             ),
                           ),
@@ -86,8 +94,36 @@ class LandingScreen extends StatelessWidget {
                             label: const Text('Explore the routine'),
                           ),
                         ],
-                      ),
-                    ),
+                      );
+
+                      return Card(
+                        color: isDark
+                            ? theme.colorScheme.primaryContainer
+                            : AppTheme.mintSurface,
+                        child: Padding(
+                          padding: EdgeInsets.all(isWide ? 32 : 24),
+                          child: isWide
+                              ? Row(
+                                  children: [
+                                    Expanded(child: copy),
+                                    const SizedBox(width: 20),
+                                    const RoutineIllustration(),
+                                  ],
+                                )
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Align(
+                                      alignment: Alignment.centerRight,
+                                      child: RoutineIllustration(compact: true),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    copy,
+                                  ],
+                                ),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 28),
                   Text(
@@ -110,6 +146,13 @@ class LandingScreen extends StatelessWidget {
                             SizedBox(
                               width: cardWidth,
                               child: Card(
+                                color: isDark
+                                    ? theme.colorScheme.surfaceContainerHigh
+                                    : title == 'Gentle progress'
+                                    ? AppTheme.lavenderSurface
+                                    : title == 'Ways to communicate'
+                                    ? AppTheme.peachSurface
+                                    : Colors.white,
                                 child: Padding(
                                   padding: const EdgeInsets.all(18),
                                   child: Column(
@@ -126,13 +169,23 @@ class LandingScreen extends StatelessWidget {
                                         style: theme.textTheme.titleMedium
                                             ?.copyWith(
                                               fontWeight: FontWeight.w800,
+                                              color: isDark
+                                                  ? theme.colorScheme.onSurface
+                                                  : const Color(0xFF34433D),
                                             ),
                                       ),
                                       const SizedBox(height: 6),
                                       Text(
                                         description,
                                         style: theme.textTheme.bodyMedium
-                                            ?.copyWith(height: 1.4),
+                                            ?.copyWith(
+                                              height: 1.4,
+                                              color: isDark
+                                                  ? theme
+                                                        .colorScheme
+                                                        .onSurfaceVariant
+                                                  : const Color(0xFF58635D),
+                                            ),
                                       ),
                                     ],
                                   ),

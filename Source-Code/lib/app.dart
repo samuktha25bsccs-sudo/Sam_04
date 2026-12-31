@@ -112,9 +112,25 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
                     ],
                   ),
                 Expanded(
-                  child: IndexedStack(
-                    index: _selectedIndex,
-                    children: destinations,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    reverseDuration: const Duration(milliseconds: 180),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0, 0.018),
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
+                      ),
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey(_selectedIndex),
+                      child: destinations[_selectedIndex],
+                    ),
                   ),
                 ),
               ],

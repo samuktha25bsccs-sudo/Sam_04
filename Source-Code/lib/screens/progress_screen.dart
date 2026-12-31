@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../providers/routine_session.dart';
+import '../theme/app_theme.dart';
 
 class ProgressScreen extends StatelessWidget {
   const ProgressScreen({super.key, required this.session});
@@ -10,6 +11,7 @@ class ProgressScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(title: const Text('Progress')),
       body: ListView(
@@ -30,14 +32,16 @@ class ProgressScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Card(
-            color: const Color(0xFFFFF3D9),
+            color: isDark
+                ? theme.colorScheme.tertiaryContainer
+                : AppTheme.peachSurface,
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Row(
                 children: [
                   const Icon(
                     Icons.star_rounded,
-                    color: Color(0xFFD58B12),
+                    color: Color(0xFFCC8A22),
                     size: 44,
                   ),
                   const SizedBox(width: 16),
@@ -49,11 +53,19 @@ class ProgressScreen extends StatelessWidget {
                           '${session.stars} stars today',
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w800,
+                            color: isDark
+                                ? theme.colorScheme.onTertiaryContainer
+                                : const Color(0xFF765322),
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '${session.completedCount} of ${session.totalCount} activities completed',
+                          style: TextStyle(
+                            color: isDark
+                                ? theme.colorScheme.onTertiaryContainer
+                                : const Color(0xFF765322),
+                          ),
                         ),
                       ],
                     ),
