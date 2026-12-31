@@ -17,6 +17,11 @@ void main() {
     );
     expect(find.text('Picture-led steps'), findsOneWidget);
     expect(find.text('Ways to communicate'), findsOneWidget);
+    expect(find.text('For children'), findsOneWidget);
+    expect(find.text('For parents & caregivers'), findsOneWidget);
+    expect(find.text('For teachers'), findsOneWidget);
+    expect(find.text('How AutiRoutine works'), findsOneWidget);
+    expect(find.text('Complete a step'), findsOneWidget);
 
     await tester.tap(find.text('Explore the routine'));
     await tester.pumpAndSettle();
