@@ -4,12 +4,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:autiroutine/app.dart';
 
 void main() {
+  testWidgets('Landing page introduces the routine and opens the app', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(const AutiRoutineApp());
+
+    expect(
+      find.text('A little more clarity,\none step at a time.'),
+      findsOneWidget,
+    );
+    expect(find.text('Picture-led steps'), findsOneWidget);
+    expect(find.text('Ways to communicate'), findsOneWidget);
+
+    await tester.tap(find.text('Explore the routine'));
+    await tester.pumpAndSettle();
+    expect(find.text('Today'), findsOneWidget);
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
   testWidgets('AutiRoutine shows child-friendly mobile navigation', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const AutiRoutineApp());
+    await tester.tap(find.text('Explore the routine'));
+    await tester.pumpAndSettle();
     expect(find.text('AutiRoutine'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('Schedule'), findsOneWidget);
@@ -30,6 +54,8 @@ void main() {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const AutiRoutineApp());
+    await tester.tap(find.text('Explore the routine'));
+    await tester.pumpAndSettle();
 
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
@@ -44,6 +70,8 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const AutiRoutineApp());
+    await tester.tap(find.text('Explore the routine'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Schedule'));
     await tester.pumpAndSettle();

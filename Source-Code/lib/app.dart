@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/dashboard_screen.dart';
+import 'screens/landing_screen.dart';
 import 'screens/progress_screen.dart';
 import 'screens/routine_screen.dart';
 import 'screens/support_screen.dart';
@@ -18,6 +19,7 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
   final ThemeMode _themeMode = ThemeMode.system;
   final RoutineSession _session = RoutineSession();
   int _selectedIndex = 0;
+  bool _showLanding = true;
 
   @override
   void initState() {
@@ -74,6 +76,12 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
             ),
             _AppDestination(Icons.forum_outlined, Icons.forum, 'Support'),
           ];
+
+          if (_showLanding) {
+            return LandingScreen(
+              onGetStarted: () => setState(() => _showLanding = false),
+            );
+          }
 
           return Scaffold(
             body: Row(
