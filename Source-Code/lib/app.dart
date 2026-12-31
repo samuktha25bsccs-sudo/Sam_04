@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'screens/calculator_screen.dart';
 import 'screens/dashboard_screen.dart';
-import 'screens/guide_screen.dart';
-import 'screens/history_screen.dart';
+import 'screens/progress_screen.dart';
+import 'screens/routine_screen.dart';
+import 'screens/support_screen.dart';
+import 'providers/routine_session.dart';
 import 'theme/app_theme.dart';
 
 class AutiRoutineApp extends StatefulWidget {
@@ -15,15 +16,39 @@ class AutiRoutineApp extends StatefulWidget {
 
 class _AutiRoutineAppState extends State<AutiRoutineApp> {
   final ThemeMode _themeMode = ThemeMode.system;
+  final RoutineSession _session = RoutineSession();
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _session.addListener(_refresh);
+  }
+
+  @override
+  void dispose() {
+    _session
+      ..removeListener(_refresh)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final destinations = <Widget>[
-      DashboardScreen(onCalculate: () => setState(() => _selectedIndex = 1)),
-      const CalculatorScreen(),
-      const HistoryScreen(),
-      const GuideScreen(),
+      DashboardScreen(
+        session: _session,
+        onNavigate: (index) => setState(() => _selectedIndex = index),
+      ),
+      RoutineScreen(session: _session),
+      ProgressScreen(session: _session),
+      const SupportScreen(),
     ];
 
     return MaterialApp(
@@ -32,19 +57,86 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: _themeMode,
-      home: Scaffold(
-        body: IndexedStack(index: _selectedIndex, children: destinations),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.calculate_outlined), selectedIcon: Icon(Icons.calculate), label: 'Calculate'),
-            NavigationDestination(icon: Icon(Icons.history_outlined), selectedIcon: Icon(Icons.history), label: 'History'),
-            NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Guide'),
-          ],
-        ),
+      home: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 800;
+          final navDestinations = const [
+            _AppDestination(Icons.home_outlined, Icons.home, 'Today'),
+            _AppDestination(
+              Icons.view_agenda_outlined,
+              Icons.view_agenda,
+              'Schedule',
+            ),
+            _AppDestination(
+              Icons.emoji_events_outlined,
+              Icons.emoji_events,
+              'Progress',
+            ),
+            _AppDestination(Icons.forum_outlined, Icons.forum, 'Support'),
+          ];
+
+          return Scaffold(
+            body: Row(
+              children: [
+                if (isWide)
+                  NavigationRail(
+                    selectedIndex: _selectedIndex,
+                    onDestinationSelected: (index) =>
+                        setState(() => _selectedIndex = index),
+                    extended: constraints.maxWidth >= 1200,
+                    minExtendedWidth: 208,
+                    backgroundColor: Colors.white,
+                    leading: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: Icon(
+                        Icons.sunny,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 30,
+                      ),
+                    ),
+                    destinations: [
+                      for (final destination in navDestinations)
+                        NavigationRailDestination(
+                          icon: Icon(destination.icon),
+                          selectedIcon: Icon(destination.selectedIcon),
+                          label: Text(destination.label),
+                        ),
+                    ],
+                  ),
+                Expanded(
+                  child: IndexedStack(
+                    index: _selectedIndex,
+                    children: destinations,
+                  ),
+                ),
+              ],
+            ),
+            bottomNavigationBar: isWide
+                ? null
+                : NavigationBar(
+                    selectedIndex: _selectedIndex,
+                    onDestinationSelected: (index) =>
+                        setState(() => _selectedIndex = index),
+                    destinations: [
+                      for (final destination in navDestinations)
+                        NavigationDestination(
+                          icon: Icon(destination.icon),
+                          selectedIcon: Icon(destination.selectedIcon),
+                          label: destination.label,
+                        ),
+                    ],
+                  ),
+          );
+        },
       ),
     );
   }
+}
+
+class _AppDestination {
+  const _AppDestination(this.icon, this.selectedIcon, this.label);
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
 }
