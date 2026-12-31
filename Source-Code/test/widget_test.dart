@@ -103,7 +103,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   });
 
-  testWidgets('Parent dashboard creates a local child profile', (tester) async {
+  testWidgets('Parent and child dashboards share the selected profile', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(const AutiRoutineApp());
@@ -136,6 +138,33 @@ void main() {
       scrollable: dashboardScroll,
     );
     expect(find.text('No activity updates yet'), findsOneWidget);
+
+    await tester.drag(dashboardScroll, const Offset(0, 1600));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Child dashboard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hi, Milo!'), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('child-open-routine'))).height,
+      greaterThanOrEqualTo(72),
+    );
+    expect(
+      tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .destinations
+          .length,
+      3,
+    );
+
+    await tester.tap(find.text('Grown-ups'));
+    await tester.pumpAndSettle();
+    expect(find.text('Parent dashboard'), findsOneWidget);
+
+    await tester.tap(find.text('Child dashboard'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('child-open-routine')));
+    await tester.pumpAndSettle();
+    expect(find.text("Today's schedule"), findsOneWidget);
 
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

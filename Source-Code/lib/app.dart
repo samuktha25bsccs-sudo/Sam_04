@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'screens/child_dashboard_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/landing_screen.dart';
 import 'screens/progress_screen.dart';
@@ -22,6 +23,7 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
   final ChildProfileStore _profiles = ChildProfileStore();
   int _selectedIndex = 0;
   bool _showLanding = true;
+  bool _isChildView = false;
   late Future<void> _profilesReady;
 
   @override
@@ -62,11 +64,26 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
   @override
   Widget build(BuildContext context) {
     final destinations = <Widget>[
-      DashboardScreen(
-        session: _session,
-        profiles: _profiles,
-        onNavigate: (index) => setState(() => _selectedIndex = index),
-      ),
+      if (_isChildView)
+        ChildDashboardScreen(
+          profile: _profiles.activeProfile!,
+          session: _session,
+          onNavigate: (index) => setState(() => _selectedIndex = index),
+          onParentView: () => setState(() {
+            _isChildView = false;
+            _selectedIndex = 0;
+          }),
+        )
+      else
+        DashboardScreen(
+          session: _session,
+          profiles: _profiles,
+          onNavigate: (index) => setState(() => _selectedIndex = index),
+          onOpenChildView: () => setState(() {
+            _isChildView = true;
+            _selectedIndex = 0;
+          }),
+        ),
       RoutineScreen(session: _session),
       ProgressScreen(session: _session),
       const SupportScreen(),
@@ -121,20 +138,48 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
           return LayoutBuilder(
             builder: (context, constraints) {
               final isWide = constraints.maxWidth >= 800;
-              final navDestinations = const [
+              final parentDestinations = const [
                 _AppDestination(Icons.home_outlined, Icons.home, 'Today'),
                 _AppDestination(
                   Icons.view_agenda_outlined,
                   Icons.view_agenda,
                   'Schedule',
+                  1,
                 ),
                 _AppDestination(
                   Icons.emoji_events_outlined,
                   Icons.emoji_events,
                   'Progress',
+                  2,
                 ),
-                _AppDestination(Icons.forum_outlined, Icons.forum, 'Support'),
+                _AppDestination(
+                  Icons.forum_outlined,
+                  Icons.forum,
+                  'Support',
+                  3,
+                ),
               ];
+              final childDestinations = const [
+                _AppDestination(Icons.home_outlined, Icons.home, 'Home'),
+                _AppDestination(
+                  Icons.view_agenda_outlined,
+                  Icons.view_agenda,
+                  'My routine',
+                  1,
+                ),
+                _AppDestination(
+                  Icons.forum_outlined,
+                  Icons.forum,
+                  'I need help',
+                  3,
+                ),
+              ];
+              final navDestinations = _isChildView
+                  ? childDestinations
+                  : parentDestinations;
+              final selectedDestination = navDestinations.indexWhere(
+                (destination) => destination.pageIndex == _selectedIndex,
+              );
 
               if (_showLanding) {
                 return LandingScreen(
@@ -147,9 +192,11 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
                   children: [
                     if (isWide)
                       NavigationRail(
-                        selectedIndex: _selectedIndex,
-                        onDestinationSelected: (index) =>
-                            setState(() => _selectedIndex = index),
+                        selectedIndex: selectedDestination,
+                        onDestinationSelected: (index) => setState(
+                          () =>
+                              _selectedIndex = navDestinations[index].pageIndex,
+                        ),
                         extended: constraints.maxWidth >= 1200,
                         minExtendedWidth: 208,
                         backgroundColor: Colors.white,
@@ -197,9 +244,11 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
                 bottomNavigationBar: isWide
                     ? null
                     : NavigationBar(
-                        selectedIndex: _selectedIndex,
-                        onDestinationSelected: (index) =>
-                            setState(() => _selectedIndex = index),
+                        selectedIndex: selectedDestination,
+                        onDestinationSelected: (index) => setState(
+                          () =>
+                              _selectedIndex = navDestinations[index].pageIndex,
+                        ),
                         destinations: [
                           for (final destination in navDestinations)
                             NavigationDestination(
@@ -219,9 +268,15 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
 }
 
 class _AppDestination {
-  const _AppDestination(this.icon, this.selectedIcon, this.label);
+  const _AppDestination(
+    this.icon,
+    this.selectedIcon,
+    this.label, [
+    this.pageIndex = 0,
+  ]);
 
   final IconData icon;
   final IconData selectedIcon;
   final String label;
+  final int pageIndex;
 }
