@@ -1,15 +1,19 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/child_dashboard_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/landing_screen.dart';
 import 'screens/progress_screen.dart';
+import 'screens/reminders_screen.dart';
 import 'screens/routine_screen.dart';
 import 'screens/support_screen.dart';
 import 'screens/teacher_dashboard_screen.dart';
 import 'providers/child_profile_store.dart';
 import 'providers/routine_session.dart';
 import 'providers/teacher_workspace_store.dart';
+import 'providers/reminder_store.dart';
 import 'models/routine_activity.dart';
 import 'models/routine_period.dart';
 import 'theme/app_theme.dart';
@@ -26,6 +30,10 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
   final RoutineSession _session = RoutineSession();
   final ChildProfileStore _profiles = ChildProfileStore();
   final TeacherWorkspaceStore _teacherWorkspace = TeacherWorkspaceStore();
+  final ReminderStore _reminders = ReminderStore();
+  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+  late final Timer _reminderTicker;
   int _selectedIndex = 0;
   RoutinePeriod _selectedRoutinePeriod = RoutinePeriod.morning;
   bool _showLanding = true;
@@ -40,6 +48,10 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
     _profiles.addListener(_onProfilesChanged);
     _teacherWorkspace.addListener(_onTeacherWorkspaceChanged);
     _profilesReady = _loadProfiles();
+    _reminderTicker = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => _checkDueReminders(),
+    );
   }
 
   @override
@@ -53,13 +65,31 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
     _teacherWorkspace
       ..removeListener(_onTeacherWorkspaceChanged)
       ..dispose();
+    _reminderTicker.cancel();
+    _reminders.dispose();
     super.dispose();
   }
 
   Future<void> _loadProfiles() async {
     await _profiles.load();
     await _teacherWorkspace.load();
+    await _reminders.load();
     _applyActiveRoutine();
+  }
+
+  void _checkDueReminders() {
+    final due = _reminders.dueInAppReminders(DateTime.now());
+    if (due.isEmpty || !mounted) {
+      return;
+    }
+    final reminders = due
+        .map(
+          (reminder) => '${reminder.activityPicture} ${reminder.activityTitle}',
+        )
+        .join(', ');
+    _scaffoldMessengerKey.currentState?.showSnackBar(
+      SnackBar(content: Text('Coming up: $reminders')),
+    );
   }
 
   void _onProfilesChanged() {
@@ -157,6 +187,17 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
     });
   }
 
+  Future<void> _openReminders(BuildContext context) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => RemindersScreen(
+            profiles: _profiles,
+            workspace: _teacherWorkspace,
+            reminders: _reminders,
+          ),
+        ),
+      );
+
   void _refresh() {
     if (mounted) {
       setState(() {});
@@ -191,6 +232,7 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
           onOpenChildView: _openChildView,
           onOpenTeacherView: _openTeacherView,
           onOpenRoutineBuilder: _openRoutineBuilder,
+          onOpenReminders: _openReminders,
         ),
       RoutineScreen(
         session: _session,
@@ -202,6 +244,7 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
     ];
 
     return MaterialApp(
+      scaffoldMessengerKey: _scaffoldMessengerKey,
       title: 'AutiRoutine',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
@@ -222,7 +265,7 @@ class _AutiRoutineAppState extends State<AutiRoutineApp> {
                         const Icon(Icons.error_outline_rounded, size: 40),
                         const SizedBox(height: 12),
                         const Text(
-                          'Local profiles and teacher workspace could not be loaded.',
+                          'Profiles, routines, or reminders could not be loaded.',
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),

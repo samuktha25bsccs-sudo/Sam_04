@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -587,6 +589,41 @@ void main() {
     expect(find.text('Milo Bear'), findsNWidgets(2));
     expect(find.text('Ari'), findsOneWidget);
     expect(find.text('🐢'), findsNWidgets(2));
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
+  testWidgets('Parents can set a daily activity reminder', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(const AutiRoutineApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Explore the routine'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Add child'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Milo');
+    await tester.tap(find.text('Save profile'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('open-activity-reminders')),
+    );
+    await tester.tap(find.byKey(const ValueKey('open-activity-reminders')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('add-activity-reminder')));
+    await tester.pumpAndSettle();
+    expect(find.text('Set a daily reminder'), findsOneWidget);
+
+    await tester.tap(find.text('Save reminder'));
+    await tester.pumpAndSettle();
+    expect(find.text('Brush your teeth'), findsOneWidget);
+    expect(find.textContaining('8:00 AM'), findsOneWidget);
+    expect(find.byKey(const ValueKey('reminder-enabled-1')), findsOneWidget);
 
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

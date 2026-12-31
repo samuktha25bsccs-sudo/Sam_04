@@ -14,6 +14,7 @@ class DashboardScreen extends StatelessWidget {
     required this.onOpenChildView,
     required this.onOpenTeacherView,
     required this.onOpenRoutineBuilder,
+    required this.onOpenReminders,
   });
 
   final RoutineSession session;
@@ -22,6 +23,7 @@ class DashboardScreen extends StatelessWidget {
   final VoidCallback onOpenChildView;
   final VoidCallback onOpenTeacherView;
   final ValueChanged<BuildContext> onOpenRoutineBuilder;
+  final ValueChanged<BuildContext> onOpenReminders;
 
   @override
   Widget build(BuildContext context) {
@@ -87,6 +89,12 @@ class DashboardScreen extends StatelessWidget {
                   icon: const Icon(Icons.edit_calendar_outlined),
                   label: const Text('Build routines'),
                 ),
+              OutlinedButton.icon(
+                key: const ValueKey('open-activity-reminders'),
+                onPressed: () => onOpenReminders(context),
+                icon: const Icon(Icons.notifications_active_outlined),
+                label: const Text('Reminders'),
+              ),
               OutlinedButton.icon(
                 onPressed: () => _addProfile(context),
                 icon: const Icon(Icons.person_add_alt_1_rounded),
