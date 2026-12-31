@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/child_profile.dart';
 import '../providers/child_profile_store.dart';
 import '../providers/routine_session.dart';
 import '../theme/app_theme.dart';
@@ -136,11 +137,16 @@ class DashboardScreen extends StatelessWidget {
                         : const Color(0xFF45574F),
                   ),
                 ),
-                trailing: Icon(
-                  Icons.face_retouching_natural_rounded,
-                  color: isDark
-                      ? colors.onPrimaryContainer
-                      : const Color(0xFF4C8276),
+                trailing: IconButton(
+                  key: const ValueKey('edit-child-profile'),
+                  tooltip: 'Edit ${activeProfile.nickname}',
+                  onPressed: () => _editProfile(context, activeProfile),
+                  icon: Icon(
+                    Icons.edit_outlined,
+                    color: isDark
+                        ? colors.onPrimaryContainer
+                        : const Color(0xFF4C8276),
+                  ),
                 ),
               ),
             ),
@@ -303,6 +309,36 @@ class DashboardScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _editProfile(BuildContext context, ChildProfile profile) async {
+    final draft = await showDialog<_ProfileDraft>(
+      context: context,
+      builder: (context) => _AddProfileDialog(profile: profile),
+    );
+    if (draft == null || !context.mounted) {
+      return;
+    }
+
+    try {
+      await profiles.updateProfile(
+        profileId: profile.id,
+        nickname: draft.nickname,
+        avatar: draft.avatar,
+      );
+    } on ArgumentError catch (error) {
+      if (context.mounted) {
+        _showError(context, error.message.toString());
+      }
+    } on StateError catch (error) {
+      if (context.mounted) {
+        _showError(context, error.message.toString());
+      }
+    } on ProfileStoreException catch (error) {
+      if (context.mounted) {
+        _showError(context, error.message);
+      }
+    }
+  }
+
   Future<void> _selectProfile(BuildContext context, String profileId) async {
     try {
       await profiles.selectProfile(profileId);
@@ -400,7 +436,9 @@ class _NoProfilesCard extends StatelessWidget {
 typedef _ProfileDraft = ({String nickname, String avatar});
 
 class _AddProfileDialog extends StatefulWidget {
-  const _AddProfileDialog();
+  const _AddProfileDialog({this.profile});
+
+  final ChildProfile? profile;
 
   @override
   State<_AddProfileDialog> createState() => _AddProfileDialogState();
@@ -410,8 +448,15 @@ class _AddProfileDialogState extends State<_AddProfileDialog> {
   static const _avatars = ['🌱', '🦋', '🐢', '🌈', '⭐'];
 
   final _formKey = GlobalKey<FormState>();
-  final _nicknameController = TextEditingController();
-  String _selectedAvatar = _avatars.first;
+  late final TextEditingController _nicknameController;
+  late String _selectedAvatar;
+
+  @override
+  void initState() {
+    super.initState();
+    _nicknameController = TextEditingController(text: widget.profile?.nickname);
+    _selectedAvatar = widget.profile?.avatar ?? _avatars.first;
+  }
 
   @override
   void dispose() {
@@ -422,7 +467,9 @@ class _AddProfileDialogState extends State<_AddProfileDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Add child profile'),
+      title: Text(
+        widget.profile == null ? 'Add child profile' : 'Edit child profile',
+      ),
       content: Form(
         key: _formKey,
         child: Column(
@@ -467,7 +514,10 @@ class _AddProfileDialogState extends State<_AddProfileDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        FilledButton(onPressed: _save, child: const Text('Save profile')),
+        FilledButton(
+          onPressed: _save,
+          child: Text(widget.profile == null ? 'Save profile' : 'Save changes'),
+        ),
       ],
     );
   }

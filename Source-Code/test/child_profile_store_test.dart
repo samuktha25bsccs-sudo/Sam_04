@@ -50,6 +50,50 @@ void main() {
     expect(store.profiles, isEmpty);
   });
 
+  test('profile edits persist without changing the selected profile', () async {
+    final store = ChildProfileStore();
+    await store.load();
+    final milo = await store.addProfile(nickname: 'Milo', avatar: '🌱');
+    await store.addProfile(nickname: 'Ari', avatar: '🦋');
+    await store.selectProfile(milo.id);
+
+    await store.updateProfile(
+      profileId: milo.id,
+      nickname: 'Milo Bear',
+      avatar: '🐢',
+    );
+    final restored = ChildProfileStore();
+    await restored.load();
+
+    expect(restored.activeProfileId, milo.id);
+    expect(restored.activeProfile?.nickname, 'Milo Bear');
+    expect(restored.activeProfile?.avatar, '🐢');
+    expect(restored.profiles, hasLength(2));
+  });
+
+  test(
+    'rejects invalid profile edits without changing saved profiles',
+    () async {
+      final store = ChildProfileStore();
+      await store.load();
+      final milo = await store.addProfile(nickname: 'Milo', avatar: '🌱');
+
+      await expectLater(
+        store.updateProfile(profileId: milo.id, nickname: ' ', avatar: '🐢'),
+        throwsArgumentError,
+      );
+      await expectLater(
+        store.updateProfile(
+          profileId: 'missing',
+          nickname: 'Milo',
+          avatar: '🐢',
+        ),
+        throwsArgumentError,
+      );
+      expect(store.profiles.single.nickname, 'Milo');
+    },
+  );
+
   test('keeps routine progress separate for each child in the session', () {
     final session = RoutineSession();
     session.selectProfile('milo');

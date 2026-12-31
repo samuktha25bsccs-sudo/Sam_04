@@ -12,11 +12,11 @@ flutter build apk --release
 
 ## Profiles and dashboards
 
-The parent dashboard can create and select child profiles, then open a child
-view with large routine and communication actions. A grown-up control returns
-to the parent dashboard. Teacher view can mark those local profiles as assigned
-and edit each assigned child's routine; it is a single-device workspace, not a
-shared classroom roster.
+The parent dashboard can create, select, and edit multiple child profiles, then
+open a child view with large routine and communication actions. A grown-up
+control returns to the parent dashboard. Teacher view can mark those local
+profiles as assigned and edit each assigned child's routine; it is a
+single-device workspace, not a shared classroom roster.
 
 Child nicknames and avatar choices are stored locally on the device and are not
 synced to an account. Routine completion, stars, and the dashboard's activity

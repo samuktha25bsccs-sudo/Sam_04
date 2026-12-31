@@ -212,4 +212,54 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
   });
+
+  testWidgets('Parents can switch between and edit multiple child profiles', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(const AutiRoutineApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Explore the routine'));
+    await tester.pumpAndSettle();
+
+    Future<void> addChild(String nickname) async {
+      await tester.tap(find.text('Add child'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), nickname);
+      await tester.tap(find.text('Save profile'));
+      await tester.pumpAndSettle();
+    }
+
+    await addChild('Milo');
+    await addChild('Ari');
+    expect(find.text('Milo'), findsOneWidget);
+    expect(find.text('Ari'), findsNWidgets(2));
+
+    await tester.tap(find.text('Milo'));
+    await tester.pumpAndSettle();
+    final dashboardScroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('edit-child-profile')),
+      300,
+      scrollable: dashboardScroll,
+    );
+    await tester.tap(find.byKey(const ValueKey('edit-child-profile')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit child profile'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), 'Milo Bear');
+    await tester.tap(find.widgetWithText(ChoiceChip, '🐢'));
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    await tester.drag(dashboardScroll, const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    expect(find.text('Milo Bear'), findsNWidgets(2));
+    expect(find.text('Ari'), findsOneWidget);
+    expect(find.text('🐢'), findsNWidgets(2));
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
 }

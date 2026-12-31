@@ -70,17 +70,8 @@ class ChildProfileStore extends ChangeNotifier {
     required String avatar,
   }) async {
     _ensureLoaded();
-    final normalizedNickname = nickname.trim();
-    if (normalizedNickname.isEmpty) {
-      throw ArgumentError.value(nickname, 'nickname', 'Must not be empty.');
-    }
-    if (normalizedNickname.length > 24) {
-      throw ArgumentError.value(
-        nickname,
-        'nickname',
-        'Must be 24 characters or fewer.',
-      );
-    }
+    final normalizedNickname = _validateNickname(nickname);
+    _validateAvatar(avatar);
 
     final profile = ChildProfile(
       id: '${DateTime.now().microsecondsSinceEpoch}-${_profiles.length}',
@@ -95,6 +86,32 @@ class ChildProfileStore extends ChangeNotifier {
     return profile;
   }
 
+  Future<ChildProfile> updateProfile({
+    required String profileId,
+    required String nickname,
+    required String avatar,
+  }) async {
+    _ensureLoaded();
+    final profileIndex = _profiles.indexWhere(
+      (profile) => profile.id == profileId,
+    );
+    if (profileIndex == -1) {
+      throw ArgumentError.value(profileId, 'profileId', 'Profile not found.');
+    }
+
+    final updatedProfile = ChildProfile(
+      id: profileId,
+      nickname: _validateNickname(nickname),
+      avatar: _validateAvatar(avatar),
+    );
+    final nextProfiles = [..._profiles];
+    nextProfiles[profileIndex] = updatedProfile;
+    await _save(nextProfiles, _activeProfileId);
+    _profiles = List.unmodifiable(nextProfiles);
+    notifyListeners();
+    return updatedProfile;
+  }
+
   Future<void> selectProfile(String profileId) async {
     _ensureLoaded();
     if (!_profiles.any((profile) => profile.id == profileId)) {
@@ -107,6 +124,28 @@ class ChildProfileStore extends ChangeNotifier {
     await _save(_profiles, profileId);
     _activeProfileId = profileId;
     notifyListeners();
+  }
+
+  String _validateNickname(String nickname) {
+    final normalizedNickname = nickname.trim();
+    if (normalizedNickname.isEmpty) {
+      throw ArgumentError.value(nickname, 'nickname', 'Must not be empty.');
+    }
+    if (normalizedNickname.length > 24) {
+      throw ArgumentError.value(
+        nickname,
+        'nickname',
+        'Must be 24 characters or fewer.',
+      );
+    }
+    return normalizedNickname;
+  }
+
+  String _validateAvatar(String avatar) {
+    if (avatar.trim().isEmpty) {
+      throw ArgumentError.value(avatar, 'avatar', 'Must not be empty.');
+    }
+    return avatar;
   }
 
   Future<void> _save(
